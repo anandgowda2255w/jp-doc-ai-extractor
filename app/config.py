@@ -19,7 +19,7 @@ def _load_dotenv(path: Path) -> None:
 
 _load_dotenv(ROOT / ".env")
 
-# LLM provider settings are read by app/llm.py (DOCAI_LLM_PROVIDERS, <PROVIDER>_API_KEY, ...).
+# LLM settings (LLM_API_KEY, LLM_MODEL, LLM_BASE_URL) are read by app/llm.py.
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
 

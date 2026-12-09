@@ -1,39 +1,33 @@
-"""Multi-provider LLM layer with automatic fallback.
+"""LLM layer: one API key, any provider.
 
-Works with any API key: set DOCAI_LLM_PROVIDERS to the providers to try, in order.
+Configure three variables in .env (only the key is needed):
 
-  Provider     | Key variable           | API style
-  ------------ | ---------------------- | ----------------------------------------------
-  groq         | GROQ_API_KEY           | OpenAI-compatible
-  openai       | OPENAI_API_KEY         | OpenAI-compatible
-  gemini       | GEMINI_API_KEY         | OpenAI-compatible (Google's /openai endpoint)
-  mistral      | MISTRAL_API_KEY        | OpenAI-compatible
-  deepseek     | DEEPSEEK_API_KEY       | OpenAI-compatible
-  openrouter   | OPENROUTER_API_KEY     | OpenAI-compatible (hundreds of models)
-  anthropic    | ANTHROPIC_API_KEY      | Anthropic Messages API (native adapter)
-  openai_compat| DOCAI_OPENAI_COMPAT_*  | any other endpoint: Azure OpenAI, vLLM, LM Studio, LiteLLM, company gateway
-  custom       | DOCAI_CUSTOM_PROVIDER  | your own function "module:function"
-  ollama       | (none)                 | local models, offline fallback
+    LLM_API_KEY=   key from any provider
+    LLM_MODEL=     optional; empty -> a default model for the detected provider
+    LLM_BASE_URL=  optional; any OpenAI-compatible endpoint (Azure OpenAI, company gateway, vLLM, LM Studio)
+
+The provider is detected from the key itself:
+
+    sk-ant-  -> Anthropic      gsk_    -> Groq         AIza -> Gemini
+    sk-or-   -> OpenRouter     sk-     -> OpenAI
+
+Keys with no telling prefix (DeepSeek, Mistral, ...) name the provider in the model:
+LLM_MODEL=deepseek/deepseek-chat or mistral/mistral-small-latest. No key at all -> local Ollama.
 
 Every provider returns the same message shape, so callers never care which one answered:
     {"content": str, "tool_calls": [{"id": str, "function": {"name": str, "arguments": dict}}],
      "provider": str, "model": str}
 
-Behaviour:
-* A provider without a key is skipped (not counted as a failure).
-* 429 / 503 -> wait for Retry-After (capped) and retry; other 4xx -> next provider at once
-  (replaying a bad request or a wrong key never helps).
-* Each provider has its own retries/timeout; per-provider health counters feed /health.
-* All providers failed -> LLMError. Nothing is ever invented in its place.
+Behaviour: 429 / 503 -> wait for Retry-After (capped) and retry; other 4xx (wrong key, bad request)
+fail at once; still failing -> LLMError. Nothing is ever invented in place of an answer.
 """
 from __future__ import annotations
 
-import importlib
 import json
 import os
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import httpx
 
@@ -45,84 +39,79 @@ class LLMError(RuntimeError):
 
 
 class ProviderConfigError(LLMError):
-    """Wrong settings (unknown provider, bad custom hook). Never retried."""
+    """The settings cannot work (provider cannot be determined). Never retried."""
 
 
-# ---------------------------------------------------------------- provider settings
-PRESETS = {
-    # name: (base_url, key env var, default model)
-    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "qwen/qwen3-32b"),
-    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-4o-mini"),
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", "gemini-2.5-flash"),
-    "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY", "mistral-small-latest"),
-    "deepseek": ("https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", "deepseek-chat"),
-    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "qwen/qwen3-32b"),
+# ---------------------------------------------------------------- provider detection
+PROVIDERS = {
+    # name: (base_url, default model)
+    "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
+    "anthropic": ("https://api.anthropic.com/v1", "claude-haiku-4-5"),
+    "groq": ("https://api.groq.com/openai/v1", "qwen/qwen3-32b"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+    "openrouter": ("https://openrouter.ai/api/v1", "openai/gpt-4o-mini"),
+    "mistral": ("https://api.mistral.ai/v1", "mistral-small-latest"),
+    "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
+    "ollama": (None, "qwen3:4b"),
 }
-KNOWN = (*PRESETS, "anthropic", "openai_compat", "custom", "ollama")
+KEY_PREFIXES = [("sk-ant-", "anthropic"), ("gsk_", "groq"), ("AIza", "gemini"), ("sk-or-", "openrouter"),
+                ("sk-", "openai")]
+# These hosts serve many vendors' models whose ids contain a slash ("openai/gpt-oss-20b"),
+# so a slash in the model name there is part of the id, not a provider prefix.
+MULTI_VENDOR = {"groq", "openrouter"}
 
 
 def _env(name: str, default=None):
-    v = os.environ.get(name)
-    return v if v not in (None, "") else default
+    v = os.environ.get(name, "").strip()
+    return v or default
 
 
 @dataclass
 class Provider:
     name: str
-    model: str | None
-    api_key: str | None = None
-    base_url: str = ""
+    model: str
+    api_key: str | None
+    base_url: str
+    detected_by: str
     timeout: float = 60.0
-    retries: int = 1
-    extra: dict = field(default_factory=dict)
-
-    @property
-    def configured(self) -> bool:
-        if self.name == "ollama":
-            return True
-        if self.name == "openai_compat":
-            return bool(self.base_url and self.model)  # self-hosted endpoints may need no key
-        if self.name == "custom":
-            return bool(self.extra.get("hook"))
-        return bool(self.api_key)
+    retries: int = 2
+    auth_header: str = "Authorization"
 
 
-def build_provider(name: str) -> Provider:
-    """Read settings fresh each call, so a rotated key in the environment is picked up without restart."""
-    up = name.upper()
-    timeout = float(_env(f"DOCAI_{up}_TIMEOUT", 120 if name == "ollama" else 60))
-    retries = int(_env(f"DOCAI_{up}_RETRIES", 0 if name == "ollama" else 2))
-    if name in PRESETS:
-        url, key_env, model = PRESETS[name]
-        return Provider(name, _env(f"DOCAI_{up}_MODEL", model), _env(key_env), url, timeout, retries)
-    if name == "anthropic":
-        return Provider(name, _env("DOCAI_ANTHROPIC_MODEL", "claude-haiku-4-5"), _env("ANTHROPIC_API_KEY"),
-                        "https://api.anthropic.com/v1", timeout, retries)
-    if name == "openai_compat":
-        return Provider(name, _env("DOCAI_OPENAI_COMPAT_MODEL"), _env("DOCAI_OPENAI_COMPAT_API_KEY"),
-                        (_env("DOCAI_OPENAI_COMPAT_BASE_URL", "")).rstrip("/"), timeout, retries,
-                        {"auth_header": _env("DOCAI_OPENAI_COMPAT_AUTH_HEADER", "Authorization"),
-                         "json_mode": _env("DOCAI_OPENAI_COMPAT_JSON_MODE", "on").lower() not in ("off", "0", "false")})
-    if name == "custom":
-        return Provider(name, _env("DOCAI_CUSTOM_MODEL", "custom"), None, "", timeout, retries,
-                        {"hook": _env("DOCAI_CUSTOM_PROVIDER", "")})
-    if name == "ollama":
-        return Provider(name, _env("DOCAI_OLLAMA_MODEL", "qwen3:4b"), None, config.OLLAMA_URL, timeout, retries)
-    raise ProviderConfigError(f"Unknown provider '{name}'. Allowed: {', '.join(KNOWN)}")
+def detect_provider(key: str | None) -> str | None:
+    for prefix, name in KEY_PREFIXES:
+        if key and key.startswith(prefix):
+            return name
+    return None
 
 
-def provider_order() -> list[str]:
-    raw = _env("DOCAI_LLM_PROVIDERS", "groq,ollama")
-    order: list[str] = []
-    for part in raw.split(","):
-        name = part.strip().lower()
-        if not name:
-            continue
-        if name not in KNOWN:
-            raise ProviderConfigError(f"DOCAI_LLM_PROVIDERS has unknown provider '{name}'. Allowed: {', '.join(KNOWN)}")
-        if name not in order:
-            order.append(name)
-    return order
+def current_provider() -> Provider:
+    """Work out provider, model and endpoint from LLM_API_KEY / LLM_MODEL / LLM_BASE_URL."""
+    key, model, base_url = _env("LLM_API_KEY"), _env("LLM_MODEL"), _env("LLM_BASE_URL")
+
+    if base_url:  # any OpenAI-compatible endpoint
+        if not model:
+            raise ProviderConfigError("LLM_BASE_URL is set, so LLM_MODEL is required (the model or deployment name).")
+        azure = "azure" in base_url.lower()
+        return Provider("openai-compatible", model, key, base_url.rstrip("/"), "LLM_BASE_URL",
+                        auth_header="api-key" if azure else "Authorization")
+
+    if not key:
+        name, model = "ollama", (model.split("/", 1)[1] if model and model.startswith("ollama/") else model)
+        return Provider(name, model or PROVIDERS["ollama"][1], None, config.OLLAMA_URL, "no key: local Ollama",
+                        timeout=120, retries=0)
+
+    name, how = detect_provider(key), "key prefix"
+    if model and "/" in model:
+        prefix, rest = model.split("/", 1)
+        if prefix in PROVIDERS and prefix != "ollama" and name not in MULTI_VENDOR:
+            name, model, how = prefix, rest, "LLM_MODEL prefix"
+    if name is None:
+        raise ProviderConfigError(
+            "Cannot tell the provider from this key. Write it in the model name, e.g. "
+            "LLM_MODEL=deepseek/deepseek-chat, or set LLM_BASE_URL for an OpenAI-compatible endpoint.")
+    base, default_model = PROVIDERS[name]
+    return Provider(name, model or default_model, key, base, how)
 
 
 # ---------------------------------------------------------------- health counters
@@ -174,16 +163,16 @@ def _parse_args(args) -> dict:
 
 def _call_openai(p: Provider, messages, tools, json_mode) -> dict:
     body: dict = {"model": p.model, "messages": _to_openai_messages(messages), "temperature": 0}
-    if p.name in ("groq", "openrouter") and "qwen3" in (p.model or ""):
+    if p.name == "groq" and "qwen3" in p.model:
         body["reasoning_effort"] = "none"  # skip hidden reasoning: faster, cleaner structured output
     if tools:
         body["tools"] = tools
-    if json_mode and p.extra.get("json_mode", True):
+    if json_mode:
         body["response_format"] = {"type": "json_object"}
     headers = {"Content-Type": "application/json"}
     if p.api_key:
-        h = p.extra.get("auth_header", "Authorization")
-        headers[h] = f"Bearer {p.api_key}" if h.lower() == "authorization" else p.api_key
+        h = p.auth_header
+        headers[h] = f"Bearer {p.api_key}" if h == "Authorization" else p.api_key
     url = p.base_url if p.base_url.endswith("/chat/completions") else f"{p.base_url}/chat/completions"
     r = httpx.post(url, json=body, headers=headers, timeout=p.timeout)
     r.raise_for_status()
@@ -247,26 +236,6 @@ def _call_ollama(p: Provider, messages, tools, json_mode) -> dict:
     return {"content": m.get("content") or "", "tool_calls": calls}
 
 
-# ---------------------------------------------------------------- custom adapter
-def _call_custom(p: Provider, messages, tools, json_mode) -> dict:
-    spec = p.extra["hook"]
-    module_name, _, func_name = spec.partition(":")
-    try:
-        func = getattr(importlib.import_module(module_name), func_name)
-    except (ImportError, AttributeError, ValueError) as e:
-        raise ProviderConfigError(f"DOCAI_CUSTOM_PROVIDER '{spec}' could not be loaded: {e}") from e
-    result = func(messages=messages, tools=tools, json_mode=json_mode)
-    if isinstance(result, str):
-        return {"content": result, "tool_calls": []}
-    return {"content": result.get("content") or "", "tool_calls": result.get("tool_calls") or []}
-
-
-def _caller(name: str):
-    if name in PRESETS or name == "openai_compat":
-        return _call_openai
-    return {"anthropic": _call_anthropic, "ollama": _call_ollama, "custom": _call_custom}[name]
-
-
 def _status_code(e: Exception) -> int | None:
     return e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
 
@@ -281,34 +250,31 @@ def _retry_after(e: Exception, attempt: int) -> float:
 
 # ---------------------------------------------------------------- public API
 def chat(messages: list[dict], tools: list[dict] | None = None, json_mode: bool = False) -> dict:
+    p = current_provider()
+    call = {"anthropic": _call_anthropic, "ollama": _call_ollama}.get(p.name, _call_openai)
     errors: list[str] = []
-    for name in provider_order():
-        p = build_provider(name)
-        if not p.configured:
-            continue
-        for attempt in range(1 + max(0, p.retries)):
-            start = time.perf_counter()
-            try:
-                msg = _caller(name)(p, messages, tools, json_mode)
-                msg["content"] = re.sub(r"<think>.*?</think>", "", msg["content"], flags=re.S).strip()
-                if not msg["content"] and not msg["tool_calls"]:
-                    raise LLMError("empty response")
-                _record(name, True, (time.perf_counter() - start) * 1000)
-                return {**msg, "provider": name, "model": p.model}
-            except ProviderConfigError:
-                raise
-            except (httpx.HTTPError, LLMError, KeyError, ValueError) as e:
-                code = _status_code(e)
-                detail = e.response.text[:200] if code else str(e)
-                _record(name, False, (time.perf_counter() - start) * 1000, f"{code or ''} {detail}")
-                errors.append(f"{name}#{attempt + 1}: {code or type(e).__name__} {detail}")
-                if code in (429, 503):
-                    time.sleep(_retry_after(e, attempt))
-                    continue
-                if code and 400 <= code < 500:
-                    break  # wrong key / bad request: retrying the same call will not help
-    raise LLMError("All LLM providers failed. " + (" | ".join(errors) if errors else
-                   "No provider configured: add an API key to .env (see .env.example)."))
+    code = None
+    for attempt in range(1 + max(0, p.retries)):
+        start = time.perf_counter()
+        try:
+            msg = call(p, messages, tools, json_mode)
+            msg["content"] = re.sub(r"<think>.*?</think>", "", msg["content"], flags=re.S).strip()
+            if not msg["content"] and not msg["tool_calls"]:
+                raise LLMError("empty response")
+            _record(p.name, True, (time.perf_counter() - start) * 1000)
+            return {**msg, "provider": p.name, "model": p.model}
+        except (httpx.HTTPError, LLMError, KeyError, ValueError) as e:
+            code = _status_code(e)
+            detail = e.response.text[:200] if code else str(e)
+            _record(p.name, False, (time.perf_counter() - start) * 1000, f"{code or ''} {detail}")
+            errors.append(f"#{attempt + 1}: {code or type(e).__name__} {detail}")
+            if code in (429, 503):
+                time.sleep(_retry_after(e, attempt))
+                continue
+            if code and 400 <= code < 500:
+                break  # wrong key / bad request: retrying the same call will not help
+    hint = " Check LLM_API_KEY in .env." if code in (401, 403) else ""
+    raise LLMError(f"LLM call failed ({p.name}, {p.model}): " + " | ".join(errors) + hint)
 
 
 def embed(texts: list[str]) -> list[list[float]]:
@@ -324,12 +290,9 @@ def embed(texts: list[str]) -> list[list[float]]:
 
 def status() -> dict:
     try:
-        order = provider_order()
+        p = current_provider()
     except ProviderConfigError as e:
-        return {"error": str(e)}
-    providers = []
-    for name in order:
-        p = build_provider(name)
-        providers.append({"name": name, "model": p.model, "configured": p.configured,
-                          **({"stats": _stats[name]} if name in _stats else {})})
-    return {"providers": providers, "embedding_model": config.EMBED_MODEL}
+        return {"llm": {"error": str(e)}, "embedding_model": config.EMBED_MODEL}
+    llm_info = {"provider": p.name, "model": p.model, "detected_by": p.detected_by,
+                **({"stats": _stats[p.name]} if p.name in _stats else {})}
+    return {"llm": llm_info, "embedding_model": config.EMBED_MODEL}

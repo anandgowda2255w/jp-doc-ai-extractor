@@ -6,9 +6,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-PROVIDER_ENV = ["DOCAI_LLM_PROVIDERS", "GROQ_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
-                "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "OPENROUTER_API_KEY", "DOCAI_OPENAI_COMPAT_BASE_URL",
-                "DOCAI_OPENAI_COMPAT_MODEL", "DOCAI_CUSTOM_PROVIDER"]
+PROVIDER_ENV = ["LLM_API_KEY", "LLM_MODEL", "LLM_BASE_URL"]
 
 
 @pytest.fixture(autouse=True)

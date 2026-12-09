@@ -50,10 +50,11 @@ export interface Answer {
   provider: string;
 }
 
-export interface Provider {
-  name: string;
-  model: string;
-  configured: boolean;
+export interface LlmInfo {
+  provider?: string;
+  model?: string;
+  detected_by?: string;
+  error?: string;
   stats?: { health: string; requests: number; avg_latency_ms: number };
 }
 
@@ -99,7 +100,7 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export const api = {
-  health: () => request<{ providers: Provider[]; embedding_model: string }>("/health"),
+  health: () => request<{ llm: LlmInfo; embedding_model: string }>("/health"),
   labels: () => request<Record<FieldKey, string>>("/fields"),
   list: () => request<DocSummary[]>("/documents"),
   get: (id: number) => request<Doc>(`/documents/${id}`),

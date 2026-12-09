@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type FieldKey, type Provider } from "./api";
+import { api, type FieldKey, type LlmInfo } from "./api";
 import Upload from "./pages/Upload";
 import Review from "./pages/Review";
 import Ask from "./pages/Ask";
@@ -18,20 +18,18 @@ export default function App() {
   const [page, setPage] = useState<Page>("upload");
   const [selected, setSelected] = useState<number | null>(null);
   const [labels, setLabels] = useState<Record<FieldKey, string> | null>(null);
-  const [providers, setProviders] = useState<Provider[]>([]);
+  const [llm, setLlm] = useState<LlmInfo | null>(null);
   const [apiDown, setApiDown] = useState(false);
 
   useEffect(() => {
     api.labels().then(setLabels).catch(() => setApiDown(true));
-    api.health().then((h) => setProviders(h.providers)).catch(() => setApiDown(true));
+    api.health().then((h) => setLlm(h.llm)).catch(() => setApiDown(true));
   }, []);
 
   const openDocument = (id: number) => {
     setSelected(id);
     setPage("review");
   };
-
-  const active = providers.find((p) => p.configured);
 
   return (
     <div className="layout">
@@ -52,14 +50,20 @@ export default function App() {
           ))}
         </nav>
         <div className="providers">
-          <div className="providers-title">LLM providers</div>
-          {providers.map((p) => (
-            <div key={p.name} className="provider" title={p.model}>
-              <span className={`dot ${p.configured ? (p.stats?.health === "down" ? "down" : "on") : ""}`} />
-              {p.name}
-              {p === active && <span className="badge small">使用中</span>}
-            </div>
-          ))}
+          <div className="providers-title">LLM</div>
+          {llm?.error ? (
+            <div className="provider error-text small-text">{llm.error}</div>
+          ) : (
+            llm && (
+              <div className="provider" title={llm.detected_by}>
+                <span className={`dot ${llm.stats?.health === "down" ? "down" : "on"}`} />
+                <div>
+                  <div>{llm.provider}</div>
+                  <div className="muted small-text">{llm.model}</div>
+                </div>
+              </div>
+            )
+          )}
         </div>
       </aside>
       <main className="content">

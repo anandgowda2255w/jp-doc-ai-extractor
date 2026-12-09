@@ -15,7 +15,7 @@ with business rules, lets a person review and approve the result, and answers qu
 |---|---|
 | **OCR** | Digital PDFs use the embedded text layer; scans and photos are cleaned up (grayscale, upscale, contrast, denoise) and read with Tesseract (`jpn+eng`). OCR quirks are repaired (`請 求 書` → `請求書`, `550, 300` → `550,300`). |
 | **LLM extraction (Tool Calling)** | The LLM must call a `save_document_fields` tool with the values it found. If a model answers in text instead, the call is repeated in strict JSON mode. |
-| **Any LLM provider** | Groq, OpenAI, Gemini, Anthropic, Mistral, DeepSeek, OpenRouter, any OpenAI-compatible endpoint (Azure OpenAI, vLLM, LM Studio, company gateway), your own adapter, or local Ollama — tried in order with automatic fallback. |
+| **One key, any LLM** | Paste one API key into `LLM_API_KEY`; the provider (OpenAI, Anthropic, Gemini, Groq, OpenRouter, DeepSeek, Mistral) is detected from the key. `LLM_BASE_URL` covers any OpenAI-compatible endpoint (Azure OpenAI, company gateway, vLLM, LM Studio). No key → local Ollama. |
 | **Normalisation** | LLM output is never trusted as-is: 和暦 → 西暦 (`令和8年11月30日` → `2026-11-30`), full-width → half-width, `¥605,330-（税込）` → `605330`, `御中`/`様` removed. |
 | **Validation** | 小計 + 消費税 = 合計, tax rate 10 % / 8 %, due date after issue date, required fields, and the **check digit of the 登録番号** (法人番号 algorithm) to catch OCR misreads. |
 | **Human review** | Side-by-side original and fields; problems are highlighted on the field; documents with errors cannot be approved. |
@@ -30,7 +30,7 @@ flowchart LR
     A --> O[OCR<br/>PyMuPDF text layer<br/>or Tesseract jpn]
     O --> E{Extraction}
     E -->|rules| R[Regex baseline]
-    E -->|LLM tool call| L[LLM provider layer<br/>Groq / OpenAI / Gemini / Anthropic /<br/>OpenAI-compatible / custom / Ollama]
+    E -->|LLM tool call| L[LLM layer<br/>one key, provider auto-detected]
     R --> N[Normalise<br/>和暦・全角・金額]
     L --> N
     N --> V[Validate<br/>金額・税率・日付・登録番号]
@@ -76,7 +76,7 @@ pip install -r requirements.txt
 curl -L -o tessdata/jpn.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/jpn.traineddata
 curl -L -o tessdata/eng.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/eng.traineddata
 
-# 3. LLM key: copy .env.example to .env and fill in any one key (GROQ_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY, ...)
+# 3. LLM: copy .env.example to .env and paste any provider's key into LLM_API_KEY
 cp .env.example .env
 
 # 4. Web UI
@@ -93,31 +93,35 @@ Sample data and evaluation:
 ```bash
 python scripts/generate_samples.py --count 30   # samples/pdf, samples/scan, samples/ground_truth.json
 python scripts/evaluate.py                       # reports/evaluation.md
-pytest                                           # 29 tests, no network or keys needed
+pytest                                           # 37 tests, no network or keys needed
 ```
 
-## LLM providers
+## LLM configuration
 
-Set `DOCAI_LLM_PROVIDERS` to the order to try. Providers without a key are skipped.
+Three variables; only the key is required.
 
 ```ini
-DOCAI_LLM_PROVIDERS=groq,gemini,openai,anthropic,ollama
-GEMINI_API_KEY=...                       # only the keys you have
+LLM_API_KEY=your-key     # any provider
+LLM_MODEL=               # optional, empty = default for the detected provider
+LLM_BASE_URL=            # optional, any OpenAI-compatible endpoint
 ```
 
-| Provider | Key | Default model |
+| Key starts with | Provider | Default model |
 |---|---|---|
-| groq | `GROQ_API_KEY` | qwen/qwen3-32b |
-| openai | `OPENAI_API_KEY` | gpt-4o-mini |
-| gemini | `GEMINI_API_KEY` | gemini-2.5-flash |
-| anthropic | `ANTHROPIC_API_KEY` | claude-haiku-4-5 |
-| mistral / deepseek / openrouter | `<NAME>_API_KEY` | see `app/llm.py` |
-| openai_compat | `DOCAI_OPENAI_COMPAT_BASE_URL`, `_MODEL`, `_API_KEY`, `_AUTH_HEADER` | any |
-| custom | `DOCAI_CUSTOM_PROVIDER=module:function` | your adapter |
-| ollama | none (local) | qwen3:4b |
+| `sk-ant-` | Anthropic | claude-haiku-4-5 |
+| `gsk_` | Groq | qwen/qwen3-32b |
+| `AIza` | Gemini | gemini-2.5-flash |
+| `sk-or-` | OpenRouter | openai/gpt-4o-mini |
+| `sk-` | OpenAI | gpt-4o-mini |
+| other | name it in the model: `LLM_MODEL=deepseek/deepseek-chat`, `mistral/mistral-small-latest` | |
+| (no key) | local Ollama | qwen3:4b |
 
-Behaviour: 429/503 → wait for `Retry-After` and retry; other 4xx (wrong key, bad request) → next provider immediately;
-every provider failed → error (the app never invents values). Per-provider health is shown in the UI and at `/api/health`.
+With `LLM_BASE_URL` set (Azure OpenAI, company gateway, vLLM, LM Studio), `LLM_MODEL` is the model or deployment
+name; Azure's `api-key` header is used automatically for `*.azure.com` URLs.
+
+Behaviour: 429/503 → wait for `Retry-After` and retry; a wrong key (401/403) fails at once with a clear message;
+the app never invents values when the LLM is unavailable. The detected provider and its health are shown in the UI
+sidebar and at `/api/health`.
 
 ## API
 
@@ -129,17 +133,17 @@ every provider failed → error (the app never invents values). Per-provider hea
 | PUT | `/api/documents/{id}` | save corrections (`approve: true` is refused while errors remain) |
 | POST | `/api/ask` | question → agent answer with tool calls and cited documents |
 | GET | `/api/evaluation` | evaluation summary |
-| GET | `/api/health` | provider status and health |
+| GET | `/api/health` | detected LLM provider, model and health |
 
 ## Project layout
 
 ```
-app/            FastAPI app: ocr, extract (rules + LLM), normalize, validate, llm (providers), rag (agent), store
+app/            FastAPI app: ocr, extract (rules + LLM), normalize, validate, llm (one-key provider layer), rag (agent), store
 web/            React + TypeScript (Vite) UI
 scripts/        generate_samples.py, evaluate.py
 samples/        30 synthetic documents (PDF + scanned PNG) and ground_truth.json
 reports/        evaluation results
-tests/          pytest (normalisation, validation, provider fallback, API flow)
+tests/          pytest (normalisation, validation, provider detection and retries, API flow)
 ```
 
 All companies, numbers, registration numbers and bank accounts in `samples/` are fictional.
