@@ -1,0 +1,119 @@
+export type Mode = "hybrid" | "llm" | "rules";
+
+export interface Fields {
+  document_type: string | null;
+  document_number: string | null;
+  issue_date: string | null;
+  due_date: string | null;
+  vendor_name: string | null;
+  registration_number: string | null;
+  customer_name: string | null;
+  subtotal: number | null;
+  tax: number | null;
+  total: number | null;
+}
+export type FieldKey = keyof Fields;
+
+export interface Issue {
+  field: FieldKey;
+  level: "error" | "warning";
+  message: string;
+}
+
+export interface DocSummary {
+  id: number;
+  filename: string;
+  created_at: string;
+  status: "review" | "approved";
+  fields: Fields | null;
+  issues: Issue[] | null;
+  method: string;
+}
+
+export interface Doc extends DocSummary {
+  ocr_text: string;
+  ocr_source: "text-layer" | "ocr";
+  ocr_conf: number | null;
+  seconds: number;
+}
+
+export interface ToolCall {
+  tool: string;
+  args: Record<string, unknown>;
+  results: unknown;
+}
+
+export interface Answer {
+  answer: string;
+  tool_calls: ToolCall[];
+  cited_documents: number[];
+  provider: string;
+}
+
+export interface Provider {
+  name: string;
+  model: string;
+  configured: boolean;
+  stats?: { health: string; requests: number; avg_latency_ms: number };
+}
+
+export interface Evaluation {
+  documents: number;
+  summary: {
+    set: string;
+    mode: string;
+    field_accuracy: number;
+    perfect_documents: number;
+    per_field: Record<FieldKey, number>;
+  }[];
+  timing: Record<string, { ocr: number | null; llm: number | null }>;
+}
+
+export class ApiError extends Error {
+  constructor(message: string, public issues?: Issue[]) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, init);
+  if (!res.ok) {
+    let message = `${res.status}`;
+    let issues: Issue[] | undefined;
+    try {
+      const d = (await res.json()).detail;
+      message = typeof d === "string" ? d : d?.message ?? JSON.stringify(d);
+      issues = typeof d === "object" ? d?.issues : undefined;
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(message, issues);
+  }
+  return res.json() as Promise<T>;
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  health: () => request<{ providers: Provider[]; embedding_model: string }>("/health"),
+  labels: () => request<Record<FieldKey, string>>("/fields"),
+  list: () => request<DocSummary[]>("/documents"),
+  get: (id: number) => request<Doc>(`/documents/${id}`),
+  previewUrl: (id: number) => `/api/documents/${id}/preview`,
+  upload: (file: File, mode: Mode) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Doc>(`/documents?mode=${mode}`, { method: "POST", body: form });
+  },
+  samples: () => request<string[]>("/samples"),
+  processSample: (name: string, mode: Mode) => request<Doc>(`/samples/${name}?mode=${mode}`, { method: "POST" }),
+  review: (id: number, fields: Record<string, string | null>, approve: boolean) =>
+    request<Doc>(`/documents/${id}`, json("PUT", { fields, approve })),
+  remove: (id: number) => request<{ deleted: number }>(`/documents/${id}`, { method: "DELETE" }),
+  ask: (question: string) => request<Answer>("/ask", json("POST", { question })),
+  evaluation: () => request<Evaluation>("/evaluation"),
+};
