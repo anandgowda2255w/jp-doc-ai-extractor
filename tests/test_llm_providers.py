@@ -15,7 +15,7 @@ OPENAI_OK = {"choices": [{"message": {"content": "", "tool_calls": [
 
 @pytest.mark.parametrize("key,provider,model", [
     ("sk-ant-abc", "anthropic", "claude-haiku-4-5"),
-    ("gsk_abc", "groq", "qwen/qwen3-32b"),
+    ("gsk_abc", "groq", "openai/gpt-oss-120b"),
     ("AIzaSyabc", "gemini", "gemini-2.5-flash"),
     ("sk-or-v1-abc", "openrouter", "openai/gpt-4o-mini"),
     ("sk-proj-abc", "openai", "gpt-4o-mini"),

@@ -32,11 +32,977 @@
   "doc_030"
  ],
  "modes": [
-  "rules"
+  "rules",
+  "llm",
+  "hybrid"
  ],
  "results": {
   "pdf": {
    "rules": [
+    {
+     "doc": "doc_001",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_002",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_003",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_004",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_005",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_006",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_007",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_008",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_009",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_010",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_011",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_012",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_013",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_014",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_015",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_016",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_017",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_018",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_019",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_020",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_021",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_022",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_023",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_024",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_025",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_026",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_027",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_028",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_029",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_030",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    }
+   ],
+   "llm": [
+    {
+     "doc": "doc_001",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_002",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_003",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_004",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_005",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_006",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_007",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_008",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_009",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_010",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_011",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_012",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_013",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_014",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_015",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_016",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_017",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_018",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_019",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_020",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_021",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_022",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_023",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_024",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_025",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_026",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_027",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_028",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_029",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_030",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    }
+   ],
+   "hybrid": [
     {
      "doc": "doc_001",
      "ok": {
@@ -1160,81 +2126,1243 @@
      },
      "wrong": {}
     }
+   ],
+   "llm": [
+    {
+     "doc": "doc_001",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_002",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": true,
+      "due_date": false,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "!NV-202611-687",
+       "INV-202611-687"
+      ],
+      "due_date": [
+       null,
+       "2026-12-31"
+      ]
+     }
+    },
+    {
+     "doc": "doc_003",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T3122691669784"
+      ]
+     }
+    },
+    {
+     "doc": "doc_004",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_005",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_006",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_007",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_008",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_009",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_010",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_011",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_012",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T2016328708317"
+      ]
+     }
+    },
+    {
+     "doc": "doc_013",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": false,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "vendor_name": [
+       "LADTAT DARE",
+       "北斗ロジスティクス株式会社"
+      ]
+     }
+    },
+    {
+     "doc": "doc_014",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "NV-202608-638",
+       "INV-202608-638"
+      ]
+     }
+    },
+    {
+     "doc": "doc_015",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "BBS DN-202610-130",
+       "DN-202610-130"
+      ]
+     }
+    },
+    {
+     "doc": "doc_016",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_017",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T3377701436349"
+      ]
+     }
+    },
+    {
+     "doc": "doc_018",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_019",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_020",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_021",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T6807154516808"
+      ]
+     }
+    },
+    {
+     "doc": "doc_022",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_023",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_024",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": false,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "vendor_name": [
+       "ミ圭",
+       "株式会社青空工業"
+      ]
+     }
+    },
+    {
+     "doc": "doc_025",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_026",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_027",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": false,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "0T-202604-664",
+       "QT-202604-664"
+      ],
+      "issue_date": [
+       null,
+       "2026-04-26"
+      ],
+      "registration_number": [
+       null,
+       "T9174612004711"
+      ]
+     }
+    },
+    {
+     "doc": "doc_028",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": false,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "vendor_name": [
+       "株式会社富土見精工",
+       "株式会社富士見精工"
+      ]
+     }
+    },
+    {
+     "doc": "doc_029",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_030",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    }
+   ],
+   "hybrid": [
+    {
+     "doc": "doc_001",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_002",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": true,
+      "due_date": false,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "!NV-202611-687",
+       "INV-202611-687"
+      ],
+      "due_date": [
+       null,
+       "2026-12-31"
+      ]
+     }
+    },
+    {
+     "doc": "doc_003",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T3122691669784"
+      ]
+     }
+    },
+    {
+     "doc": "doc_004",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_005",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_006",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_007",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_008",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_009",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_010",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_011",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_012",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T2016328708317"
+      ]
+     }
+    },
+    {
+     "doc": "doc_013",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": false,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "vendor_name": [
+       "LADTAT DARE",
+       "北斗ロジスティクス株式会社"
+      ]
+     }
+    },
+    {
+     "doc": "doc_014",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "NV-202608-638",
+       "INV-202608-638"
+      ]
+     }
+    },
+    {
+     "doc": "doc_015",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "BBS DN-202610-130",
+       "DN-202610-130"
+      ]
+     }
+    },
+    {
+     "doc": "doc_016",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_017",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T3377701436349"
+      ]
+     }
+    },
+    {
+     "doc": "doc_018",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_019",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_020",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_021",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "registration_number": [
+       null,
+       "T6807154516808"
+      ]
+     }
+    },
+    {
+     "doc": "doc_022",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_023",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_024",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": false,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "vendor_name": [
+       "ミ圭",
+       "株式会社青空工業"
+      ]
+     }
+    },
+    {
+     "doc": "doc_025",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_026",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_027",
+     "ok": {
+      "document_type": true,
+      "document_number": false,
+      "issue_date": false,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": false,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "document_number": [
+       "0T-202604-664",
+       "QT-202604-664"
+      ],
+      "issue_date": [
+       null,
+       "2026-04-26"
+      ],
+      "registration_number": [
+       null,
+       "T9174612004711"
+      ]
+     }
+    },
+    {
+     "doc": "doc_028",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": false,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {
+      "vendor_name": [
+       "株式会社富土見精工",
+       "株式会社富士見精工"
+      ]
+     }
+    },
+    {
+     "doc": "doc_029",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    },
+    {
+     "doc": "doc_030",
+     "ok": {
+      "document_type": true,
+      "document_number": true,
+      "issue_date": true,
+      "due_date": true,
+      "vendor_name": true,
+      "registration_number": true,
+      "customer_name": true,
+      "subtotal": true,
+      "tax": true,
+      "total": true
+     },
+     "wrong": {}
+    }
    ]
   }
  },
  "timing": {
   "pdf": {
    "ocr": [
-    0.1420970999997735,
-    0.003581899999971938,
-    0.0039291000002776855,
-    0.003597200000058365,
-    0.0031350999997812323,
-    0.003299199999673874,
-    0.0034003999999185908,
-    0.003443399999923713,
-    0.003015200000390905,
-    0.0034356000001025677,
-    0.0031026999999994587,
-    0.0036740000000463624,
-    0.0034362000001237902,
-    0.003320499999972526,
-    0.0029663000000255124,
-    0.0035098999996989733,
-    0.002990500000123575,
-    0.0038184000000001106,
-    0.0031907000002320274,
-    0.0034213000003546767,
-    0.0034694999999373977,
-    0.0036629000001084933,
-    0.003788999999869702,
-    0.0036243999998077925,
-    0.003329199999825505,
-    0.004026399999929708,
-    0.0034176999997725943,
-    0.0031518000000687607,
-    0.0028217999997650622,
-    0.0034792000001289125
+    0.048746700000265264,
+    0.003621600000315084,
+    0.0023811999999452382,
+    0.006273699999837845,
+    0.0054027000001042325,
+    0.006657599999925878,
+    0.00546249999979409,
+    0.009096400000089488,
+    0.006818400000156544,
+    0.004365300000245043,
+    0.0033760999999685737,
+    0.00414760000012393,
+    0.004223999999794614,
+    0.007857500000227446,
+    0.006205800000316231,
+    0.008098200000404177,
+    0.004172800000105781,
+    0.011671100000057777,
+    0.004823799999940093,
+    0.009760800000094605,
+    0.004265100000338862,
+    0.003387600000223756,
+    0.013206399999944551,
+    0.003608999999869411,
+    0.0038543999999092193,
+    0.007684300000164512,
+    0.00557699999990291,
+    0.010652200000095036,
+    0.012353799999800685,
+    0.013013600000249426
    ],
-   "llm": []
+   "llm": [
+    2.9145204999999805,
+    1.9103365999999369,
+    1.8002212999999756,
+    1.7720297999999275,
+    1.8285344999999325,
+    1.8008506999999554,
+    1.45641680000017,
+    1.7289298999999119,
+    2.2715219000001525,
+    1.615038099999765,
+    1.471180000000004,
+    5.51520070000015,
+    8.318404999999984,
+    7.368567699999858,
+    7.617818300000181,
+    7.087067200000092,
+    3.3780618000000686,
+    7.767831399999977,
+    3.2411487999997917,
+    8.228946499999893,
+    3.3251460000001316,
+    4.432424799999808,
+    3.2242629000002125,
+    7.423601800000142,
+    8.472703699999784,
+    7.671198699999877,
+    3.2079843999999866,
+    4.946200899999894,
+    1.4886413000003813,
+    5.180239300000267
+   ]
   },
   "scan": {
    "ocr": [
-    3.4730451999998877,
-    3.2358555000000706,
-    3.6120106999997006,
-    3.610814300000129,
-    4.1526364000001195,
-    2.844161399999848,
-    4.27434809999977,
-    3.8109259000002567,
-    2.6354363000000376,
-    4.831775299999663,
-    3.576499100000092,
-    4.059940600000118,
-    4.268333699999857,
-    2.5595002000000022,
-    4.320722999999816,
-    4.0848244999997405,
-    2.212905900000351,
-    2.6246698999998443,
-    3.4340446999999585,
-    2.624380100000053,
-    2.5009523999997327,
-    3.48565520000011,
-    3.233757799999694,
-    3.3065021999996134,
-    2.4794369000001097,
-    3.2965063999999984,
-    3.0340336000003845,
-    2.276611199999934,
-    1.73475499999995,
-    2.7734567000002244
+    2.46390109999993,
+    2.9207163999999466,
+    2.7896780999999464,
+    2.904309000000012,
+    3.7383293000002595,
+    2.6673765999998977,
+    3.5323842000002514,
+    3.1581482999999935,
+    2.3414479000002757,
+    4.214161900000363,
+    2.6570056999998997,
+    3.199207600000136,
+    2.5022167999995872,
+    2.053748000000269,
+    2.746054599999752,
+    3.1236707000002752,
+    1.8871825000001081,
+    2.0678023999998913,
+    2.83215650000011,
+    1.9893545999998423,
+    2.295336000000134,
+    2.891769000000295,
+    3.0282600999998976,
+    2.75404669999989,
+    2.633458000000246,
+    2.618220299999848,
+    2.53743250000025,
+    2.271400999999969,
+    1.7780901000000995,
+    3.691745799999808
    ],
-   "llm": []
+   "llm": [
+    4.851451499999712,
+    4.298483600000054,
+    5.111694600000192,
+    5.201675100000102,
+    2.355829999999969,
+    1.924891099999968,
+    2.2714586999995845,
+    1.8176417999998193,
+    1.7286091999999371,
+    2.0881218999998055,
+    1.6740717000002405,
+    1.7598802000002252,
+    1.6929312000002028,
+    1.590619599999627,
+    1.5196736000002602,
+    1.463363699999718,
+    3.171269999999822,
+    1.5481681000001117,
+    1.4314367000001766,
+    5.604932700000063,
+    1.6053549000002931,
+    1.7404067000002215,
+    1.4621409999999742,
+    2.1504989999998543,
+    1.9297397000000274,
+    1.6772501000000375,
+    1.7139717999998538,
+    1.5547122000002673,
+    1.9326751999997214,
+    2.0705784000001586
+   ]
   }
  },
  "errors": [],
- "providers": {}
+ "providers": {
+  "llm-tool(groq)": 60
+ }
 }

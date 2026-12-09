@@ -52,15 +52,22 @@ answer does not lose a value the rules could read.
 | Set | Mode | Field accuracy | Documents 100 % correct |
 |---|---|---|---|
 | Digital PDF | rules | 100.0 % | 100.0 % |
+| Digital PDF | LLM / hybrid | 100.0 % | 100.0 % |
 | Scanned image (OCR) | rules | 88.3 % | 36.7 % |
+| Scanned image (OCR) | **LLM / hybrid** | **95.3 %** | **63.3 %** |
 
-LLM and hybrid rows are added by running the script with an API key configured.
+LLM: Groq `openai/gpt-oss-120b` with tool calling. Average time per scanned document: OCR 2.7 s + LLM 2.4 s.
+
+On scans the LLM fixes what the regex rules miss when OCR damages the layout: 消費税 70 % → 100 %,
+支払期限 77 % → 97 %, 発行日 87 % → 97 %, 書類番号 77 % → 87 %.
 
 Honest notes:
-* The synthetic documents share two layouts, so the regex rules fit them very well. Real documents vary much more;
-  that is where the LLM matters, and why hybrid mode keeps both.
-* On scans the misses come from OCR (e.g. the `消費税` label or a small-print due date being misread), not from
-  the parsing; the 登録番号 check digit flags many of these for the reviewer.
+* The synthetic documents share two layouts, so the regex rules fit them unusually well; real documents vary much
+  more, which is where the LLM matters.
+* The remaining scan errors come from OCR misreading characters (`!NV-…` for `INV-…`, a wrong digit in the
+  登録番号). The LLM cannot recover a character that OCR lost; the 登録番号 check digit flags most of these so the
+  reviewer sees them before approval.
+* Hybrid equals LLM here because the LLM left no field empty; hybrid only adds rule values for missing fields.
 
 ## Run it
 
@@ -109,7 +116,7 @@ LLM_BASE_URL=            # optional, any OpenAI-compatible endpoint
 | Key starts with | Provider | Default model |
 |---|---|---|
 | `sk-ant-` | Anthropic | claude-haiku-4-5 |
-| `gsk_` | Groq | qwen/qwen3-32b |
+| `gsk_` | Groq | openai/gpt-oss-120b |
 | `AIza` | Gemini | gemini-2.5-flash |
 | `sk-or-` | OpenRouter | openai/gpt-4o-mini |
 | `sk-` | OpenAI | gpt-4o-mini |

@@ -47,7 +47,7 @@ PROVIDERS = {
     # name: (base_url, default model)
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
     "anthropic": ("https://api.anthropic.com/v1", "claude-haiku-4-5"),
-    "groq": ("https://api.groq.com/openai/v1", "qwen/qwen3-32b"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
     "openrouter": ("https://openrouter.ai/api/v1", "openai/gpt-4o-mini"),
     "mistral": ("https://api.mistral.ai/v1", "mistral-small-latest"),
@@ -163,8 +163,8 @@ def _parse_args(args) -> dict:
 
 def _call_openai(p: Provider, messages, tools, json_mode) -> dict:
     body: dict = {"model": p.model, "messages": _to_openai_messages(messages), "temperature": 0}
-    if p.name == "groq" and "qwen3" in p.model:
-        body["reasoning_effort"] = "none"  # skip hidden reasoning: faster, cleaner structured output
+    if p.name == "groq" and "gpt-oss" in p.model:
+        body["reasoning_effort"] = "low"  # extraction needs little reasoning: faster, same accuracy
     if tools:
         body["tools"] = tools
     if json_mode:
@@ -273,7 +273,8 @@ def chat(messages: list[dict], tools: list[dict] | None = None, json_mode: bool 
                 continue
             if code and 400 <= code < 500:
                 break  # wrong key / bad request: retrying the same call will not help
-    hint = " Check LLM_API_KEY in .env." if code in (401, 403) else ""
+    hint = (" Check LLM_API_KEY in .env." if code in (401, 403) else
+            " The model may be retired: set LLM_MODEL to one your provider lists." if code == 404 else "")
     raise LLMError(f"LLM call failed ({p.name}, {p.model}): " + " | ".join(errors) + hint)
 
 
