@@ -42,7 +42,13 @@ def run(limit: int, sets: list[str], skip_llm: bool) -> dict:
         for doc_id in ids:
             path = SAMPLES / s / f"{doc_id}.{ext}"
             t0 = time.perf_counter()
-            ocr = extract_text(path.read_bytes(), path.name)
+            try:
+                ocr = extract_text(path.read_bytes(), path.name)
+            except Exception as exc:
+                errors.append({"set": s, "doc": doc_id, "stage": "ocr", "error": str(exc)[:200]})
+                for mode in modes:
+                    results[s][mode].append({"doc": doc_id, "ok": dict.fromkeys(FIELDS, False), "wrong": {}})
+                continue
             timing[s]["ocr"].append(time.perf_counter() - t0)
             rules = normalize_fields(extract_rules(ocr.text))
             preds = {"rules": rules}
@@ -53,7 +59,7 @@ def run(limit: int, sets: list[str], skip_llm: bool) -> dict:
                     providers[method] = providers.get(method, 0) + 1
                     llm_fields = normalize_fields(raw)
                 except (llm.LLMError, ValueError) as e:
-                    errors.append({"set": s, "doc": doc_id, "error": str(e)[:200]})
+                    errors.append({"set": s, "doc": doc_id, "stage": "llm", "error": str(e)[:200]})
                     llm_fields = {k: None for k in FIELDS}
                 timing[s]["llm"].append(time.perf_counter() - t1)
                 preds["llm"] = llm_fields
@@ -104,8 +110,10 @@ def report(data: dict) -> str:
     if data["providers"]:
         lines += ["", "LLM calls by method/provider: " +
                   ", ".join(f"{k}: {v}" for k, v in sorted(data["providers"].items()))]
-    if data["errors"]:
-        lines += ["", f"LLM errors: {len(data['errors'])} (counted as empty answers)"]
+    for s, samples in data["timing"].items():
+        lines.append(f"OCR coverage ({s}): {len(samples['ocr'])}/{len(data['ids'])}.")
+    for error in data["errors"]:
+        lines.append(f"* {error['set']}/{error['doc']} ({error['stage']}): {error['error']}")
     lines += ["", "## Typical errors", ""]
     for s, by_mode in res.items():
         m = modes[-1]
