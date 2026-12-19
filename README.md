@@ -1,156 +1,147 @@
-# 日本語業務文書 AI抽出・自動化システム
-**Japanese Document AI Extractor** — OCR + LLM (Tool Calling) + RAG
+# Japanese Document AI Extractor · 日本語業務文書の抽出と確認
 
-請求書・見積書・納品書（PDF・スキャン画像・スマホ写真）から、書類番号・日付・取引先・登録番号・金額などを自動で抽出し、
-人が確認・修正して承認できる Web アプリです。抽出した文書には AI に自然言語で質問できます。
+Review Japanese invoices, quotations, delivery notes and receipts before exporting accounting data. Each extracted row can be checked against the original page. A reviewer can correct values, see validation issues, approve a document and search indexed text.
 
-Extracts structured fields from Japanese business documents (invoices, quotations, delivery notes), validates them
-with business rules, lets a person review and approve the result, and answers questions about the documents.
+**Measured takeaway.** All 40 held-out synthetic digital PDFs matched every field and row. No held-out scan did. Keep a reviewer in the loop for scans. The small vision model also missed most totals, so it stays in the research harness.
 
----
+[Two-minute demo and interview guide](docs/interview.md) · [Research scripts](scripts) · [Training notebook](notebooks/01_japanese_document_lora.ipynb) · [Checkpoint log](PROGRESS.md)
 
-## Features
+## Run locally
 
-| | |
-|---|---|
-| **OCR** | Digital PDFs use the embedded text layer; scans and photos are cleaned up (grayscale, upscale, contrast, denoise) and read with Tesseract (`jpn+eng`). OCR quirks are repaired (`請 求 書` → `請求書`, `550, 300` → `550,300`). |
-| **LLM extraction (Tool Calling)** | The LLM must call a `save_document_fields` tool with the values it found. If a model answers in text instead, the call is repeated in strict JSON mode. |
-| **One key, any LLM** | Paste one API key into `LLM_API_KEY`; the provider (OpenAI, Anthropic, Gemini, Groq, OpenRouter, DeepSeek, Mistral) is detected from the key. `LLM_BASE_URL` covers any OpenAI-compatible endpoint (Azure OpenAI, company gateway, vLLM, LM Studio). No key → local Ollama. |
-| **Normalisation** | LLM output is never trusted as-is: 和暦 → 西暦 (`令和8年11月30日` → `2026-11-30`), full-width → half-width, `¥605,330-（税込）` → `605330`, `御中`/`様` removed. |
-| **Validation** | 小計 + 消費税 = 合計, tax rate 10 % / 8 %, due date after issue date, required fields, and the **check digit of the 登録番号** (法人番号 algorithm) to catch OCR misreads. |
-| **Human review** | Side-by-side original and fields; problems are highlighted on the field; documents with errors cannot be approved. |
-| **AI Q&A (agent + RAG)** | The LLM chooses between two tools: `find_documents` (structured search / sort on extracted fields) and `search_text` (hybrid semantic + keyword search with **BGE-M3** embeddings over the OCR text). Answers cite the documents used. |
-| **Evaluation** | Synthetic documents with known answers, digital and "scanned" (rotated, blurred, noisy, JPEG), measured field by field for rules / LLM / hybrid. |
+```sh
+docker compose up
+```
 
-## Architecture
+Open [the app](http://localhost:8000) or [API docs](http://localhost:8000/docs). The first build downloads base images, Python packages, Node packages and Japanese OCR data. No API key, GPU or model subscription is needed. The app binds to loopback. SQLite, uploads and revision history persist in the documents volume. Use fictional data.
+
+1. Select ルールのみ and the PDF for doc_003. Click 確認する.
+2. Focus a quantity to highlight its source. Change it and try 承認. Restore the original quantity to clear the arithmetic error.
+3. Approve and download CSV or JSON. Try AIに質問 with 精密加工部品. Without Ollama it returns matching excerpts and document links.
+4. Compare a scan with the retry box enabled and disabled. Check the row count against the source even when totals balance.
+
+![Japanese upload screen with synthetic samples](docs/upload.png)
+![Reviewing a delivery note with the source row highlighted](docs/review.png)
+
+## How it works
 
 ```mermaid
-flowchart LR
-    U[React + TypeScript UI] -->|/api| A[FastAPI]
-    A --> O[OCR<br/>PyMuPDF text layer<br/>or Tesseract jpn]
-    O --> E{Extraction}
-    E -->|rules| R[Regex baseline]
-    E -->|LLM tool call| L[LLM layer<br/>one key, provider auto-detected]
-    R --> N[Normalise<br/>和暦・全角・金額]
-    L --> N
-    N --> V[Validate<br/>金額・税率・日付・登録番号]
-    V --> S[(SQLite<br/>documents + chunks)]
-    S --> I[Index<br/>BGE-M3 embeddings]
-    U -->|question| Q[Agent]
-    Q -->|find_documents| S
-    Q -->|search_text| I
-    Q --> L
+flowchart TD
+  UI[React and TypeScript] --> API[FastAPI]
+  API --> PAGE{Per page}
+  PAGE -->|Digital| PDF[PyMuPDF text and positions]
+  PAGE -->|Image| OCR[Tesseract or optional PP-OCRv6]
+  PDF --> L[Group tokens by coordinates]
+  OCR --> L
+  L --> X[Extract fields and table rows]
+  X --> V[Normalize Japanese values and validate]
+  V -->|Scan with errors or missing rows| R[LangGraph retry up to twice]
+  R --> OCR
+  V --> H[Human review]
+  H --> S[(SQLite and local files)]
+  S --> Q[Keyword search or local Ollama tools]
+  S --> E[Approved JSON and CSV]
 ```
 
-**Hybrid mode** uses the LLM first and fills any field it left empty from the rule-based result, so one weak
-answer does not lose a value the rules could read.
+- **Layout.** Cluster words by vertical position and sort left to right. Detect a header and parse aligned rows with description, quantity, unit price, amount and optional tax rate. Store normalized page coordinates. This is geometric layout analysis. No learned layout detector is required.
+- **Validation.** Normalize full-width text, Japanese era dates, currency and company honorifics. Check required fields, date order, registration check digits, line products, subtotal, grouped tax and total. A valid check digit does not prove registration.
+- **Recovery.** Try segmentation modes 6, 4 and 11 at most once each. Rank attempts by error count, missing rows, issue count and missing fields. Keep alternatives in the document details. Retries use rules and reread the document. They can lose correct rows. Disable the checkbox or pass `retry=false` for a single pass.
+- **Review.** Scores are source-line heuristics. Digital words start at 100. OCR uses mean token scores. A flagged field is capped at 40. Missing evidence is shown as a dash. The low-score filter uses 80 as a display threshold. Scores refer to the original prediction and are not calibrated probabilities. Approval is always manual. Errors block approval, warnings do not.
+- **Search.** Corrections reindex the document. Keyword retrieval uses Japanese bigrams. Optional local BGE-M3 embeddings and Ollama tool calls support semantic and structured search. Search includes unapproved material and original OCR, so verify citations before use.
 
-## Evaluation
+## Results on synthetic data
 
-`python scripts/evaluate.py` — 30 synthetic documents × 2 sets, 10 fields each. Full report: [reports/evaluation.md](reports/evaluation.md).
+The [locked manifest](reports/corpus.lock.json) contains 200 unique documents and ten layouts. Both renderings stay together. Training uses 120 IDs, validation uses 40 and test uses 40. Layouts 8 and 9 appear only in test. Each split contains all four document types. This benchmark uses fictional names, dates and amounts, with shared generator vocabulary.
 
-| Set | Mode | Field accuracy | Documents 100 % correct |
-|---|---|---|---|
-| Digital PDF | rules | 100.0 % | 100.0 % |
-| Digital PDF | LLM / hybrid | 100.0 % | 100.0 % |
-| Scanned image (OCR) | rules | 88.3 % | 36.7 % |
-| Scanned image (OCR) | **LLM / hybrid** | **95.3 %** | **63.3 %** |
+### Original versus upgraded application
 
-LLM: Groq `openai/gpt-oss-120b` with tool calling. Average time per scanned document: OCR 2.7 s + LLM 2.4 s.
+The original rules from commit 834f717 were run separately on the same locked files. Each set has 400 header values including correct nulls and 144 line items. Row F1 matches multisets of all five normalized row attributes, ignoring order. Perfect means all ten fields and all rows match. The original version did not output rows.
 
-On scans the LLM fixes what the regex rules miss when OCR damages the layout: 消費税 70 % → 100 %,
-支払期限 77 % → 97 %, 発行日 87 % → 97 %, 書類番号 77 % → 87 %.
+| Input | Pipeline | Header accuracy | Row F1 | Perfect | Median / p95 seconds |
+|---|---|---:|---:|---:|---:|
+| PDF | Original | 400/400 | — | — | 0.01 / 0.03 |
+| PDF | Upgraded | 400/400 | 1.000 | 40/40 | 0.01 / 0.02 |
+| Scan | Original Tesseract Fast | 312/400 (78.0%) | — | — | 2.54 / 6.46 |
+| Scan | Upgraded first pass | 305/400 (76.25%) | 0.648 | 0/40 | — |
+| Scan | Upgraded with retries | 314/400 (78.5%) | 0.627 | 0/40 | 7.73 / 24.92 |
 
-Honest notes:
-* The synthetic documents share two layouts, so the regex rules fit them unusually well; real documents vary much
-  more, which is where the LLM matters.
-* The remaining scan errors come from OCR misreading characters (`!NV-…` for `INV-…`, a wrong digit in the
-  登録番号). The LLM cannot recover a character that OCR lost; the 登録番号 check digit flags most of these so the
-  reviewer sees them before approval.
-* Hybrid equals LLM here because the LLM left no field empty; hybrid only adds rule values for missing fields.
+34 scans triggered retries. Nine more header values matched than on the upgraded first pass, but exact matched rows fell from 79 to 73. The first pass was captured inside the workflow, so no standalone latency is claimed. Timings are wall-clock measurements on a shared CPU under concurrent load. They are unsuitable for capacity planning. [Original](reports/original.json) · [PDF](reports/test-pdf.json) · [Scans](reports/test-jpg.json)
 
-## Run it
+### OCR selection on validation scans
 
-Requirements: Python 3.11+, Node 18+, [Tesseract](https://github.com/tesseract-ocr/tesseract) 5,
-and (for RAG search) [Ollama](https://ollama.com) with `ollama pull bge-m3`.
+| Local engine + identical rules | First 8 header values correct out of 80 | All 40 out of 400 | Median seconds on first 8 |
+|---|---:|---:|---:|
+| [Tesseract Fast](reports/fast.json) | 65 | 316 | 2.67 |
+| [Tesseract Best](reports/best.json) | 58 | 292 | 6.19 |
+| [PP-OCRv6 Medium via RapidOCR](reports/paddle.json) | 80 | — | 31.42 |
 
-```bash
-# 1. Python
-python -m venv .venv && .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+The Paddle run was limited to the first eight validation scans for CPU cost and time. It is promising for quality, but that subset is too small to establish a winner across layouts. Tesseract Fast is the lightweight default. On these same eight scans, Fast made 93 edits over 1,772 normalized characters (5.25% CER), including 5 edits over 733 digits and 41 over 741 Japanese characters when scored separately. [CER counts](reports/cer-fast.json)
 
-# 2. Japanese OCR model (tessdata_best, 14 MB) into ./tessdata
-curl -L -o tessdata/jpn.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/jpn.traineddata
-curl -L -o tessdata/eng.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/eng.traineddata
+### Direct vision versus prompting with LoRA
 
-# 3. LLM: copy .env.example to .env and paste any provider's key into LLM_API_KEY
-cp .env.example .env
+Same eight validation images, same prompt, exact grand total in yen. All three OCR pipelines read 8/8 totals. A CPU-sized [SmolVLM-256M-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) pilot used 16 training scans, one step per scan, rank 4, alpha 8, query/value projections and greedy generation. This replaced the planned larger GPU models for this experiment. No claim is made about Qwen or PaddleOCR-VL performance.
 
-# 4. Web UI
-cd web && npm install && npm run build && cd ..
+| Method | Exact totals | Median seconds |
+|---|---:|---:|
+| Prompt only | 0/8 | 8.43 |
+| Same prompt + LoRA | 1/8 | 11.43 |
 
-# 5. Start (UI at http://localhost:8000, API docs at http://localhost:8000/docs)
-uvicorn app.api:app --port 8000
+One additional correct total is weak evidence. The adapter is excluded from the app. [Raw answers](reports/vision.json) · [Notebook](notebooks/01_japanese_document_lora.ipynb)
+
+The historical [30-document report](reports/evaluation.md) uses different layouts and a hosted model. It is retained for provenance. No hosted inference was used for the new results.
+
+## Configuration and reproduction
+
+Python 3.12, Node 22 and Tesseract 5 with jpn and eng are recommended. From the repository root, install dependencies into a fresh virtual environment.
+
+```sh
+pip install -r requirements.txt playwright
+python -m pytest -q
+(cd web && npm ci && npm run build)
+python -m playwright install chromium
+# With Compose running, this creates a synthetic approved record
+python scripts/browser_check.py
+python -m scripts.corpus
+python -m scripts.verify
+python scripts/stats.py
 ```
 
-Development with hot reload: run the API as above and `npm run dev` in `web/` (http://localhost:5173).
+The renderer verifies hashes against the committed lock. Different rasterizer or JPEG versions can change hashes. Investigate any mismatch before evaluation. Never regenerate the lock to accept test changes. The older scripts/generate_samples.py is a separate legacy generator.
 
-Sample data and evaluation:
+For OCR reproduction, place jpn.traineddata and eng.traineddata from [Fast](https://github.com/tesseract-ocr/tessdata_fast) and [Best](https://github.com/tesseract-ocr/tessdata_best) into separate directories. Use the following shell commands after generating the corpus. They overwrite corresponding local measurement files.
 
-```bash
-python scripts/generate_samples.py --count 30   # samples/pdf, samples/scan, samples/ground_truth.json
-python scripts/evaluate.py                       # reports/evaluation.md
-pytest                                           # 37 tests, no network or keys needed
+```sh
+export OMP_THREAD_LIMIT=1 TESSDATA_DIR=/absolute/path/to/fast
+python -m scripts.ocr_compare fast
+TESSDATA_DIR=/absolute/path/to/best python -m scripts.ocr_compare best
+python -m scripts.cer
+python -m scripts.locked pdf
+python -m scripts.locked jpg
+mkdir -p data/baseline
+git archive 834f717 app | tar -x -C data/baseline
+PYTHONPATH=data/baseline TESSERACT_CMD=tesseract python scripts/original.py
 ```
 
-## LLM configuration
+Optional model experiments run separately from the web service. Use the notebook on free Colab or Kaggle with a project ZIP, or run locally. Only synthetic examples belong in the notebook.
 
-Three variables; only the key is required.
-
-```ini
-LLM_API_KEY=your-key     # any provider
-LLM_MODEL=               # optional, empty = default for the detected provider
-LLM_BASE_URL=            # optional, any OpenAI-compatible endpoint
+```sh
+pip install -r requirements-research.txt
+python -m scripts.paddle_weights
+OCR_ENGINE=paddle python -m scripts.ocr_compare paddle
+python -m scripts.vision
+python scripts/stats.py
+# Optional higher-compute OCR service after downloading weights
+docker compose -f compose.yaml -f compose.paddle.yaml up --build
 ```
 
-| Key starts with | Provider | Default model |
-|---|---|---|
-| `sk-ant-` | Anthropic | claude-haiku-4-5 |
-| `gsk_` | Groq | openai/gpt-oss-120b |
-| `AIza` | Gemini | gemini-2.5-flash |
-| `sk-or-` | OpenRouter | openai/gpt-4o-mini |
-| `sk-` | OpenAI | gpt-4o-mini |
-| other | name it in the model: `LLM_MODEL=deepseek/deepseek-chat`, `mistral/mistral-small-latest` | |
-| (no key) | local Ollama | qwen3:4b |
+The model downloader verifies SHA-256 before writing ONNX files. Paddle falls back to Tesseract when unavailable. For a native launch use `uvicorn app.api:app --port 8000`. Configure OCR_ENGINE, PP_DIR, TESSDATA_DIR, VISION_MODEL, OLLAMA_URL, LLM_MODEL and EMBED_MODEL through [.env.example](.env.example). The standard Compose image uses its own defaults. Host localhost is separate from container localhost. Native Ollama is optional. The API rejects non-local model URLs. Do not connect a local proxy to a cloud service.
 
-With `LLM_BASE_URL` set (Azure OpenAI, company gateway, vLLM, LM Studio), `LLM_MODEL` is the model or deployment
-name; Azure's `api-key` header is used automatically for `*.azure.com` URLs.
+## Limitations and licences
 
-Behaviour: 429/503 → wait for `Retry-After` and retry; a wrong key (401/403) fails at once with a clear message;
-the app never invents values when the LLM is unavailable. The detected provider and its health are shown in the UI
-sidebar and at `/api/health`.
+- Supports PDFs up to 12 pages and uploads up to 15 MiB. Scans may be slow. Mixed-page routing cannot reliably separate an image and a misleading text layer on one page. Geometric matching can associate repeated amounts with the wrong line.
+- The synthetic scans use grayscale, rotation, blur and JPEG compression. Multi-page scans are vertically concatenated. Real photos, handwriting, vertical writing, wrapped names, discounts and complex tables need separate evaluation. Row arithmetic assumes positive integer quantities and whole yen.
+- Single-user demonstration without authentication or encryption at rest. Files and revisions remain local until deletion. Protect the data volume. Keep untrusted documents away from public-facing deployments.
+- Tesseract, PaddleOCR and SmolVLM model cards or projects list Apache 2.0. Review the specific weights and redistribution terms before shipping. [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html#license) is offered under AGPL or commercial terms. No third-party model weights are bundled.
 
-## API
+## 日本語概要
 
-| Method | Path | |
-|---|---|---|
-| POST | `/api/documents?mode=hybrid\|llm\|rules` | upload a PDF/image, extract, validate, index |
-| GET | `/api/documents`, `/api/documents/{id}` | list / detail (OCR text, fields, issues) |
-| GET | `/api/documents/{id}/preview` | first page as PNG |
-| PUT | `/api/documents/{id}` | save corrections (`approve: true` is refused while errors remain) |
-| POST | `/api/ask` | question → agent answer with tool calls and cited documents |
-| GET | `/api/evaluation` | evaluation summary |
-| GET | `/api/health` | detected LLM provider, model and health |
-
-## Project layout
-
-```
-app/            FastAPI app: ocr, extract (rules + LLM), normalize, validate, llm (one-key provider layer), rag (agent), store
-web/            React + TypeScript (Vite) UI
-scripts/        generate_samples.py, evaluate.py
-samples/        30 synthetic documents (PDF + scanned PNG) and ground_truth.json
-reports/        evaluation results
-tests/          pytest (normalisation, validation, provider detection and retries, API flow)
-```
-
-All companies, numbers, registration numbers and bank accounts in `samples/` are fictional.
+請求書・見積書・納品書・領収書から項目と明細を抽出し、原本と照合して承認後に CSV・JSON で出力するローカルアプリです。未学習レイアウトの合成 PDF は 40 件すべてが完全一致しましたが、スキャン画像は 40 件中 0 件でした。再読取で項目の正解数が増える一方、明細の F1 は低下しました。金額と明細は必ず原本で確認してください。

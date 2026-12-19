@@ -6,7 +6,7 @@ from . import layout, ocr, llm
 from .extract import extract
 
 
-def analyze(content, name, mode):
+def analyze(content, name, mode, retry=True):
     start = time.perf_counter()
 
     def read(state):
@@ -51,7 +51,8 @@ def analyze(content, name, mode):
         page, res, rows, _ = s["best"]
         return (
             "retry"
-            if page.source != "text-layer"
+            if retry
+            and page.source != "text-layer"
             and len(s["history"]) < 3
             and (s["rank"][0] or not rows)
             else END

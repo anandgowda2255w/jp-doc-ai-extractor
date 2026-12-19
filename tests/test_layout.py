@@ -58,6 +58,9 @@ def test_retry_cap(monkeypatch):
     monkeypatch.setattr(ocr, "extract_text", read)
     assert len(analyze(b"x", "x.jpg", "rules")[2]["attempts"]) == 3
     assert seen == [6, 4, 11]
+    seen.clear()
+    analyze(b"x", "x.jpg", "rules", retry=False)
+    assert seen == [6]
 
 
 def test_review_exports(monkeypatch):

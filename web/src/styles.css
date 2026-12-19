@@ -178,3 +178,7 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .ledger td:first-child input {min-width:100px}
 .field span small {color:#08746c;font-variant-numeric:tabular-nums}
 .fields h4 {margin:16px 0 6px}
+.focus-filter { display:flex; align-items:center; gap:6px; font-size:13px; margin-top:14px }
+.field span small.uncertain {color:#92400e; background:#fef3c7; padding:1px 4px; border-radius:4px}
+.ledger td:last-child {white-space:nowrap}
+.ledger button {border:none; background:transparent; cursor:pointer; color:#9e3542}

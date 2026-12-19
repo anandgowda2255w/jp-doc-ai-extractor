@@ -15,6 +15,7 @@ interface Result {
 
 export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
   const [mode, setMode] = useState<Mode>("rules");
+  const [retry, setRetry] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Result[]>([]);
   const [samples, setSamples] = useState<string[]>([]);
@@ -22,7 +23,10 @@ export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api.samples().then(setSamples).catch(() => setSamples([]));
+    api
+      .samples()
+      .then(setSamples)
+      .catch(() => setSamples([]));
   }, []);
 
   const run = async (name: string, job: () => Promise<Doc>) => {
@@ -38,26 +42,42 @@ export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
   };
 
   const handleFiles = async (files: FileList | null) => {
-    for (const f of Array.from(files ?? [])) await run(f.name, () => api.upload(f, mode));
+    for (const f of Array.from(files ?? []))
+      await run(f.name, () => api.upload(f, mode, retry));
   };
 
   return (
     <>
       <header className="page-header">
         <h1>文書をアップロード</h1>
-        <p>請求書・見積書・納品書の PDF や画像（スキャン・スマホ写真）から、項目を自動で抽出します。</p>
+        <p>
+          請求書・見積書・納品書・領収書の PDF
+          や画像（スキャン・スマホ写真）から、項目を自動で抽出します。
+        </p>
       </header>
 
       <section className="card">
         <div className="card-title">抽出方式</div>
         <div className="segmented">
           {MODES.map((m) => (
-            <button key={m.id} className={mode === m.id ? "selected" : ""} onClick={() => setMode(m.id)}>
+            <button
+              key={m.id}
+              className={mode === m.id ? "selected" : ""}
+              onClick={() => setMode(m.id)}
+            >
               <strong>{m.label}</strong>
               <small>{m.desc}</small>
             </button>
           ))}
         </div>
+        <label className="focus-filter">
+          <input
+            type="checkbox"
+            checked={retry}
+            onChange={(e) => setRetry(e.target.checked)}
+          />{" "}
+          検証エラー時に再読取（最大2回）
+        </label>
 
         <div
           className={`dropzone ${drag ? "drag" : ""} ${busy ? "busy" : ""}`}
@@ -82,7 +102,8 @@ export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
             <>
               <div className="drop-icon">⬆</div>
               <div>
-                ファイルをドラッグ＆ドロップ、または <span className="link">クリックして選択</span>
+                ファイルをドラッグ＆ドロップ、または{" "}
+                <span className="link">クリックして選択</span>
               </div>
               <small>PDF / PNG / JPG / TIFF・最大15MB</small>
             </>
@@ -106,8 +127,16 @@ export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
             {samples
               .filter((s) => /^doc_00[123]\./.test(s))
               .map((s) => (
-                <button key={s} className="chip" disabled={!!busy} onClick={() => run(s, () => api.processSample(s, mode))}>
-                  {s.slice(0,7)} <small>{s.endsWith(".png")?"スキャン":"PDF"}</small>
+                <button
+                  key={s}
+                  className="chip"
+                  disabled={!!busy}
+                  onClick={() =>
+                    run(s, () => api.processSample(s, mode, retry))
+                  }
+                >
+                  {s.slice(0, 7)}{" "}
+                  <small>{s.endsWith(".png") ? "スキャン" : "PDF"}</small>
                 </button>
               ))}
           </div>
@@ -130,7 +159,8 @@ export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
             </thead>
             <tbody>
               {results.map((r, i) => {
-                const errors = r.doc?.issues?.filter((x) => x.level === "error").length ?? 0;
+                const errors =
+                  r.doc?.issues?.filter((x) => x.level === "error").length ?? 0;
                 return (
                   <tr key={i}>
                     <td>{r.name}</td>
@@ -138,13 +168,24 @@ export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
                       <>
                         <td>{r.doc.fields?.document_type ?? "—"}</td>
                         <td>{r.doc.fields?.vendor_name ?? "—"}</td>
-                        <td className="num">{r.doc.fields?.total != null ? `¥${r.doc.fields.total.toLocaleString()}` : "—"}</td>
+                        <td className="num">
+                          {r.doc.fields?.total != null
+                            ? `¥${r.doc.fields.total.toLocaleString()}`
+                            : "—"}
+                        </td>
                         <td>
-                          {errors ? <span className="badge error">要確認 {errors}</span> : <span className="badge ok">OK</span>}
+                          {errors ? (
+                            <span className="badge error">要確認 {errors}</span>
+                          ) : (
+                            <span className="badge ok">OK</span>
+                          )}
                           <small className="muted"> {r.doc.seconds}s</small>
                         </td>
                         <td>
-                          <button className="btn small" onClick={() => onOpen(r.doc!.id)}>
+                          <button
+                            className="btn small"
+                            onClick={() => onOpen(r.doc!.id)}
+                          >
                             確認する →
                           </button>
                         </td>

@@ -30,10 +30,23 @@ export interface DocSummary {
   method: string;
 }
 
-export type Row = {description:string; quantity:number; unit_price:number; amount:number; tax_rate:number|null}
-export type Region = {box:number[]; page:number; score:number}
+export type Row = {
+  description: string;
+  quantity: number;
+  unit_price: number;
+  amount: number;
+  tax_rate: number | null;
+};
+export type Region = { box: number[]; page: number; score: number };
 export interface Doc extends DocSummary {
-  details: {pages?:number; items?:Row[]; regions?:Region[]; evidence?:Partial<Record<FieldKey,Region>>; attempts?:{method:string;rank:number[]}[]; revisions?:unknown[]};
+  details: {
+    pages?: number;
+    items?: Row[];
+    regions?: Region[];
+    evidence?: Partial<Record<FieldKey, Region>>;
+    attempts?: { method: string; rank: number[] }[];
+    revisions?: unknown[];
+  };
   ocr_text: string;
   ocr_source: "text-layer" | "ocr";
   ocr_conf: number | null;
@@ -62,7 +75,13 @@ export interface LlmInfo {
 }
 
 export interface Evaluation {
-  benchmark?: {ext:string;stage:string;accuracy:number;perfect:number;f1:number}[];
+  benchmark?: {
+    ext: string;
+    stage: string;
+    accuracy: number;
+    perfect: number;
+    f1: number;
+  }[];
   documents: number;
   summary: {
     set: string;
@@ -75,7 +94,10 @@ export interface Evaluation {
 }
 
 export class ApiError extends Error {
-  constructor(message: string, public issues?: Issue[]) {
+  constructor(
+    message: string,
+    public issues?: Issue[],
+  ) {
     super(message);
   }
 }
@@ -87,7 +109,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let issues: Issue[] | undefined;
     try {
       const d = (await res.json()).detail;
-      message = typeof d === "string" ? d : d?.message ?? JSON.stringify(d);
+      message = typeof d === "string" ? d : (d?.message ?? JSON.stringify(d));
       issues = typeof d === "object" ? d?.issues : undefined;
     } catch {
       /* not JSON */
@@ -109,16 +131,29 @@ export const api = {
   list: () => request<DocSummary[]>("/documents"),
   get: (id: number) => request<Doc>(`/documents/${id}`),
   previewUrl: (id: number) => `/api/documents/${id}/preview`,
-  upload: (file: File, mode: Mode) => {
+  upload: (file: File, mode: Mode, retry: boolean) => {
     const form = new FormData();
     form.append("file", file);
-    return request<Doc>(`/documents?mode=${mode}`, { method: "POST", body: form });
+    return request<Doc>(`/documents?mode=${mode}&retry=${retry}`, {
+      method: "POST",
+      body: form,
+    });
   },
   samples: () => request<string[]>("/samples"),
-  processSample: (name: string, mode: Mode) => request<Doc>(`/samples/${name}?mode=${mode}`, { method: "POST" }),
-  review: (id: number, fields: Record<string, string | null>, approve: boolean, items:Row[]) =>
+  processSample: (name: string, mode: Mode, retry: boolean) =>
+    request<Doc>(`/samples/${name}?mode=${mode}&retry=${retry}`, {
+      method: "POST",
+    }),
+  review: (
+    id: number,
+    fields: Record<string, string | null>,
+    approve: boolean,
+    items: Row[],
+  ) =>
     request<Doc>(`/documents/${id}`, json("PUT", { fields, approve, items })),
-  remove: (id: number) => request<{ deleted: number }>(`/documents/${id}`, { method: "DELETE" }),
-  ask: (question: string) => request<Answer>("/ask", json("POST", { question })),
+  remove: (id: number) =>
+    request<{ deleted: number }>(`/documents/${id}`, { method: "DELETE" }),
+  ask: (question: string) =>
+    request<Answer>("/ask", json("POST", { question })),
   evaluation: () => request<Evaluation>("/evaluation"),
 };

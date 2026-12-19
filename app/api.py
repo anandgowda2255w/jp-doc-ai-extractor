@@ -50,14 +50,14 @@ class Question(BaseModel):
     question: str
 
 
-def process(content: bytes, filename: str, mode: str) -> dict:
+def process(content: bytes, filename: str, mode: str, retry: bool = True) -> dict:
     ext = Path(filename).suffix.lower()
     if ext not in ALLOWED:
         raise HTTPException(415, f"対応していないファイル形式です: {ext or filename}")
     if len(content) > MAX_BYTES:
         raise HTTPException(413, "ファイルサイズが大きすぎます（15MBまで）")
     try:
-        ocr, result, details = analyze(content, filename, mode)
+        ocr, result, details = analyze(content, filename, mode, retry)
     except ValueError as e:
         raise HTTPException(422, "ファイルを読み取れませんでした") from e
     except llm.LLMError as e:
@@ -83,8 +83,12 @@ def fields():
 
 
 @api.post("/documents")
-def upload(file: UploadFile = File(...), mode: str = Query("hybrid", pattern=MODES)):
-    return process(file.file.read(MAX_BYTES + 1), file.filename or "", mode)
+def upload(
+    file: UploadFile = File(...),
+    mode: str = Query("hybrid", pattern=MODES),
+    retry: bool = True,
+):
+    return process(file.file.read(MAX_BYTES + 1), file.filename or "", mode, retry)
 
 
 @api.get("/documents")
@@ -233,13 +237,15 @@ def samples():
 
 
 @api.post("/samples/{name}")
-def process_sample(name: str, mode: str = Query("hybrid", pattern=MODES)):
+def process_sample(
+    name: str, mode: str = Query("hybrid", pattern=MODES), retry: bool = True
+):
     if not re.fullmatch(r"doc_\d{3}\.(png|pdf)", name):
         raise HTTPException(404, "サンプルが見つかりません")
     path = SAMPLES / ("scan" if name.endswith(".png") else "pdf") / name
     if not path.exists():
         raise HTTPException(404, "サンプルが見つかりません")
-    return process(path.read_bytes(), name, mode)
+    return process(path.read_bytes(), name, mode, retry)
 
 
 @api.get("/evaluation")
