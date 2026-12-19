@@ -3,9 +3,11 @@
 * Digital PDF  -> use its embedded text layer (fast, exact).
 * Scanned PDF / photo -> render to an image, clean it up, run Tesseract (jpn+eng).
 """
+
 from __future__ import annotations
 
 import io
+from pathlib import Path
 import os
 import re
 from dataclasses import dataclass
@@ -18,7 +20,8 @@ from . import config
 
 pytesseract.pytesseract.tesseract_cmd = config.TESSERACT_CMD
 # Point Tesseract at the project's tessdata (jpn.traineddata). An env var avoids Windows quoting issues.
-os.environ["TESSDATA_PREFIX"] = str(config.TESSDATA_DIR)
+if (config.TESSDATA_DIR / "jpn.traineddata").exists():
+    os.environ["TESSDATA_PREFIX"] = str(config.TESSDATA_DIR)
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 _CJK = r"　-ヿ㐀-鿿＀-￯"
@@ -28,8 +31,11 @@ _CJK = r"　-ヿ㐀-鿿＀-￯"
 class OCRResult:
     text: str
     pages: int
-    source: str          # "text-layer" | "ocr"
-    confidence: float | None  # mean Tesseract word confidence (0-100), None for text layer
+    source: str  # "text-layer" | "ocr"
+    confidence: (
+        float | None
+    )  # mean Tesseract word confidence (0-100), None for text layer
+    lines: list | None = None
 
 
 def clean_japanese(text: str) -> str:
@@ -47,58 +53,116 @@ def preprocess(img: Image.Image) -> Image.Image:
     img = ImageOps.exif_transpose(img).convert("L")
     if img.width < 1600:  # small photos: upscale so characters are big enough
         scale = 1600 / img.width
-        img = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
+        img = img.resize(
+            (int(img.width * scale), int(img.height * scale)), Image.LANCZOS
+        )
     img = ImageOps.autocontrast(img)
     return img.filter(ImageFilter.MedianFilter(3))
 
 
-def ocr_image(img: Image.Image) -> tuple[str, float | None]:
-    img = preprocess(img)
-    cfg = "--psm 6"  # assume a uniform block of text: works best for forms and invoices
-    data = pytesseract.image_to_data(img, lang=config.OCR_LANG, config=cfg,
-                                     output_type=pytesseract.Output.DICT)
-    lines: dict[tuple, list[str]] = {}
-    confs = []
-    for i, word in enumerate(data["text"]):
-        if not word.strip():
-            continue
-        key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
-        lines.setdefault(key, []).append(word)
-        c = float(data["conf"][i])
-        if c >= 0:
-            confs.append(c)
-    text = "\n".join(" ".join(ws) for _, ws in sorted(lines.items()))
-    return clean_japanese(text), (sum(confs) / len(confs) if confs else None)
+def group(words, page, width, height):
+    rows = []
+    for x, y, r, b, text, conf in sorted(words, key=lambda a: (a[1] + a[3], a[0])):
+        mid = (y + b) / 2
+        if not rows or abs(mid - rows[-1][0]) > max(2, (b - y) * 0.6):
+            rows.append((mid, []))
+        rows[-1][1].append((x, y, r, b, text, conf))
+    lines = []
+    for _, row in rows:
+        x, y, r, b, t, c = zip(*sorted(row))
+        lines.append(
+            dict(
+                page=page,
+                box=[min(x) / width, min(y) / height, max(r) / width, max(b) / height],
+                text=clean_japanese(" ".join(t)),
+                score=round(sum(c) / len(c)),
+            )
+        )
+    return lines
 
 
-def extract_text(content: bytes, filename: str) -> OCRResult:
-    name = filename.lower()
-    if name.endswith(".pdf"):
-        doc = fitz.open(stream=content, filetype="pdf")
-        layer = "\n".join(page.get_text() for page in doc).strip()
-        if len(re.sub(r"\s", "", layer)) >= 20:
-            return OCRResult(clean_japanese(layer), doc.page_count, "text-layer", None)
-        texts, confs = [], []
-        for page in doc:
-            pix = page.get_pixmap(dpi=config.OCR_DPI)
-            t, c = ocr_image(Image.open(io.BytesIO(pix.tobytes("png"))))
-            texts.append(t)
-            if c is not None:
-                confs.append(c)
-        return OCRResult("\n\n".join(texts), doc.page_count, "ocr",
-                         sum(confs) / len(confs) if confs else None)
-    if any(name.endswith(ext) for ext in IMAGE_EXT):
-        t, c = ocr_image(Image.open(io.BytesIO(content)))
-        return OCRResult(t, 1, "ocr", c)
-    raise ValueError(f"Unsupported file type: {filename}")
+def read_image(image, page, psm):
+    if image.width * image.height > 24000000 or image.height / image.width > 9:
+        raise ValueError("Image dimensions exceed limit")
+    if config.OCR_ENGINE == "paddle" and psm == 6:
+        from .paddle import recognize
+
+        try:
+            if words := recognize(image):
+                return group(words, page, *image.size)
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).warning("Paddle unavailable, using Tesseract")
+    img = preprocess(image)
+    data = pytesseract.image_to_data(
+        img,
+        lang=config.OCR_LANG,
+        config=f"--psm {psm}",
+        timeout=35,
+        output_type=pytesseract.Output.DICT,
+    )
+    words = []
+    for i, t in enumerate(data["text"]):
+        if t.strip():
+            x, y, w, h, c = [
+                data[k][i] for k in ("left", "top", "width", "height", "conf")
+            ]
+            words.append((x, y, x + w, y + h, t, float(c)))
+    return group(words, page, *img.size)
 
 
-def render_preview(content: bytes, filename: str, dpi: int = 110) -> bytes:
-    """PNG of the first page, for the review screen."""
+def extract_text(content, filename, psm=6):
+    texts, lines, sources = [], [], set()
     if filename.lower().endswith(".pdf"):
-        doc = fitz.open(stream=content, filetype="pdf")
-        return doc[0].get_pixmap(dpi=dpi).tobytes("png")
-    img = ImageOps.exif_transpose(Image.open(io.BytesIO(content))).convert("RGB")
+        with fitz.open(stream=content, filetype="pdf") as doc:
+            if not 1 <= len(doc) <= 12:
+                raise ValueError("Expected 1–12 pages")
+            for page in doc:
+                raw = page.get_text()
+                if len("".join(raw.split())) >= 20 or (
+                    raw.strip() and not page.get_images()
+                ):
+                    words = [(*w[:5], 100) for w in page.get_text("words")]
+                    part = group(
+                        words, page.number + 1, page.rect.width, page.rect.height
+                    )
+                    texts.append(clean_japanese(raw))
+                    sources.add("text-layer")
+                else:
+                    if page.rect.get_area() * (config.OCR_DPI / 72) ** 2 > 24000000:
+                        raise ValueError("Page too large")
+                    pix = page.get_pixmap(dpi=config.OCR_DPI, colorspace=fitz.csGRAY)
+                    part = read_image(
+                        Image.frombytes("L", (pix.width, pix.height), pix.samples),
+                        page.number + 1,
+                        psm,
+                    )
+                    texts.append("\n".join(l["text"] for l in part))
+                    sources.add("ocr")
+                lines.extend(part)
+    elif Path(filename).suffix.lower() in IMAGE_EXT:
+        lines = read_image(Image.open(io.BytesIO(content)), 1, psm)
+        texts.append("\n".join(l["text"] for l in lines))
+        sources.add("ocr")
+    else:
+        raise ValueError("Unsupported file")
+    scores = [l["score"] for l in lines if l["score"] < 100]
+    return OCRResult(
+        "\n".join(texts),
+        len(texts),
+        next(iter(sources)) if len(sources) == 1 else "mixed",
+        sum(scores) / len(scores) if scores else None,
+        lines,
+    )
+
+
+def render_preview(content, filename, dpi=110, page=1):
+    if filename.lower().endswith(".pdf"):
+        with fitz.open(stream=content, filetype="pdf") as doc:
+            return doc[page - 1].get_pixmap(dpi=dpi).tobytes("png")
     buf = io.BytesIO()
-    img.save(buf, "PNG")
+    ImageOps.exif_transpose(Image.open(io.BytesIO(content))).convert("RGB").save(
+        buf, "PNG"
+    )
     return buf.getvalue()

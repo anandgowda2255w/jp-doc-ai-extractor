@@ -1,4 +1,5 @@
 """Central settings. Values come from environment variables or a local .env file (never committed)."""
+
 from __future__ import annotations
 
 import os
@@ -23,7 +24,7 @@ _load_dotenv(ROOT / ".env")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
 
-TESSERACT_CMD = os.getenv("TESSERACT_CMD", r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+TESSERACT_CMD = os.getenv("TESSERACT_CMD", "tesseract")
 TESSDATA_DIR = Path(os.getenv("TESSDATA_DIR", ROOT / "tessdata"))
 OCR_LANG = os.getenv("OCR_LANG", "jpn+eng")
 OCR_DPI = int(os.getenv("OCR_DPI", "300"))
@@ -33,3 +34,7 @@ DB_PATH = Path(os.getenv("DB_PATH", DATA_DIR / "app.db"))
 UPLOAD_DIR = DATA_DIR / "uploads"
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
+
+OCR_ENGINE = os.getenv("OCR_ENGINE", "tesseract")
+PP_DIR = Path(os.getenv("PP_DIR", ROOT / "models"))
+VISION_MODEL = os.getenv("VISION_MODEL", "HuggingFaceTB/SmolVLM-256M-Instruct")
