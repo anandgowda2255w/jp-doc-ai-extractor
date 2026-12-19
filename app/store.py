@@ -1,4 +1,5 @@
 """SQLite storage for documents, extraction results, reviewer corrections and RAG chunks."""
+
 from __future__ import annotations
 
 import json
@@ -43,6 +44,8 @@ def connect():
     con.execute("PRAGMA foreign_keys = ON")
     try:
         con.executescript(SCHEMA)
+        if "details" not in {r[1] for r in con.execute("PRAGMA table_info(documents)")}:
+            con.execute("ALTER TABLE documents ADD COLUMN details TEXT DEFAULT '{}' ")
         yield con
         con.commit()
     finally:
@@ -53,27 +56,42 @@ def _row(r: sqlite3.Row | None) -> dict | None:
     if r is None:
         return None
     d = dict(r)
-    for k in ("extracted", "corrected", "issues"):
+    for k in ("extracted", "corrected", "issues", "details"):
         d[k] = json.loads(d[k]) if d.get(k) else None
     d["fields"] = d["corrected"] or d["extracted"]
     return d
 
 
-def insert_document(filename: str, path: str, ocr, result) -> int:
+def insert_document(filename: str, path: str, ocr, result, details=None) -> int:
     with connect() as con:
         cur = con.execute(
             "INSERT INTO documents (filename, path, created_at, ocr_text, ocr_source, ocr_conf,"
             " extracted, issues, method, seconds) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (filename, path, datetime.now().isoformat(timespec="seconds"), ocr.text, ocr.source,
-             ocr.confidence, result.fields.model_dump_json(),
-             json.dumps([i.model_dump() for i in result.issues], ensure_ascii=False),
-             result.method, result.seconds))
+            (
+                filename,
+                path,
+                datetime.now().isoformat(timespec="seconds"),
+                ocr.text,
+                ocr.source,
+                ocr.confidence,
+                result.fields.model_dump_json(),
+                json.dumps([i.model_dump() for i in result.issues], ensure_ascii=False),
+                result.method,
+                result.seconds,
+            ),
+        )
+        con.execute(
+            "UPDATE documents SET details=? WHERE id=?",
+            (json.dumps(details or {}), cur.lastrowid),
+        )
         return cur.lastrowid
 
 
 def get_document(doc_id: int) -> dict | None:
     with connect() as con:
-        return _row(con.execute("SELECT * FROM documents WHERE id=?", (doc_id,)).fetchone())
+        return _row(
+            con.execute("SELECT * FROM documents WHERE id=?", (doc_id,)).fetchone()
+        )
 
 
 def list_documents() -> list[dict]:
@@ -82,11 +100,20 @@ def list_documents() -> list[dict]:
         return [_row(r) for r in rows]
 
 
-def save_review(doc_id: int, fields: dict, issues: list[dict], approve: bool) -> None:
+def save_review(
+    doc_id: int, fields: dict, issues: list[dict], approve: bool, details: dict
+) -> None:
     with connect() as con:
-        con.execute("UPDATE documents SET corrected=?, issues=?, status=? WHERE id=?",
-                    (json.dumps(fields, ensure_ascii=False), json.dumps(issues, ensure_ascii=False),
-                     "approved" if approve else "review", doc_id))
+        con.execute(
+            "UPDATE documents SET details=?, corrected=?, issues=?, status=? WHERE id=?",
+            (
+                json.dumps(details),
+                json.dumps(fields, ensure_ascii=False),
+                json.dumps(issues, ensure_ascii=False),
+                "approved" if approve else "review",
+                doc_id,
+            ),
+        )
 
 
 def delete_document(doc_id: int) -> None:
@@ -97,13 +124,16 @@ def delete_document(doc_id: int) -> None:
 def replace_chunks(doc_id: int, chunks: list[tuple[str, bytes | None]]) -> None:
     with connect() as con:
         con.execute("DELETE FROM chunks WHERE doc_id=?", (doc_id,))
-        con.executemany("INSERT INTO chunks (doc_id, idx, text, embedding) VALUES (?,?,?,?)",
-                        [(doc_id, i, t, e) for i, (t, e) in enumerate(chunks)])
+        con.executemany(
+            "INSERT INTO chunks (doc_id, idx, text, embedding) VALUES (?,?,?,?)",
+            [(doc_id, i, t, e) for i, (t, e) in enumerate(chunks)],
+        )
 
 
 def all_chunks() -> list[dict]:
     with connect() as con:
         rows = con.execute(
             "SELECT c.id, c.doc_id, c.idx, c.text, c.embedding, d.filename"
-            " FROM chunks c JOIN documents d ON d.id = c.doc_id").fetchall()
+            " FROM chunks c JOIN documents d ON d.id = c.doc_id"
+        ).fetchall()
         return [dict(r) for r in rows]

@@ -32,3 +32,47 @@ def test_lock():
     assert len(records) == 200 and len({h for r in records for h in r["sha256"]}) == 400
     assert {r["layout"] for r in records if r["split"] == "test"} == {8, 9}
     assert all(r["layout"] < 8 for r in records if r["split"] != "test")
+
+
+def test_local_policy(monkeypatch):
+    from app import llm
+    import pytest
+
+    monkeypatch.setenv("LLM_API_KEY", "sk-test")
+    monkeypatch.setattr(
+        llm.httpx, "post", lambda *a, **k: pytest.fail("external request")
+    )
+    with pytest.raises(llm.LLMError, match="disabled"):
+        llm.chat([])
+
+
+def test_retry_cap(monkeypatch):
+    from app.workflow import analyze
+
+    seen = []
+
+    def read(content, name, psm):
+        seen.append(psm)
+        return ocr.OCRResult("", 1, "ocr", 0, [])
+
+    monkeypatch.setattr(ocr, "extract_text", read)
+    assert len(analyze(b"x", "x.jpg", "rules")[2]["attempts"]) == 3
+    assert seen == [6, 4, 11]
+
+
+def test_review_exports(monkeypatch):
+    from app.api import app, rag
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(rag, "index_document", lambda n: 0)
+    c = TestClient(app)
+    d = c.post("/api/samples/doc_003.pdf?mode=rules").json()
+    url = f"/api/documents/{d['id']}"
+    assert c.get(url + "/export").status_code == 409
+    body = dict(fields=d["fields"], items=d["details"]["items"], approve=True)
+    body["items"][0]["amount"] += 1
+    assert c.put(url, json=body).status_code == 422
+    body["items"][0]["amount"] -= 1
+    assert len(c.put(url, json=body).json()["details"]["revisions"]) == 1
+    assert len(c.get(url + "/export").json()["items"]) == 5
+    assert "精密加工部品" in c.get(url + "/export?fmt=csv").text

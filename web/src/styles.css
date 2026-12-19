@@ -171,3 +171,10 @@ nav { display: flex; flex-direction: column; gap: 2px; }
   .sidebar { position: static; height: auto; }
   .content { padding: 18px; }
 }
+.marker {position:absolute;background:#ffc40033;outline:2px solid #f59e0b;pointer-events:none}
+.ledger {overflow:auto;margin-bottom:12px}
+.ledger input {width:100%;min-width:44px;padding:6px 3px;border:1px solid var(--border);border-radius:4px}
+.ledger td,.ledger th {padding:4px 2px;font-size:12px}
+.ledger td:first-child input {min-width:100px}
+.field span small {color:#08746c;font-variant-numeric:tabular-nums}
+.fields h4 {margin:16px 0 6px}

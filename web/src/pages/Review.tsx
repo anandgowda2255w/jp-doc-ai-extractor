@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, type Doc, type DocSummary, type FieldKey } from "../api";
+import { api, ApiError, type Row, type Region, type Doc, type DocSummary, type FieldKey } from "../api";
 
 interface Props {
   labels: Record<FieldKey, string>;
@@ -12,6 +12,10 @@ const AMOUNTS: FieldKey[] = ["subtotal", "tax", "total"];
 const yen = (v: number | null | undefined) => (v == null ? "—" : `¥${v.toLocaleString()}`);
 
 export default function Review({ labels, selected, onSelect }: Props) {
+  const [rows,setRows]=useState<Row[]>([]);
+  const [page,setPage]=useState(1);
+  const [region,setRegion]=useState<Region>();
+  function focus(r?:Region){setRegion(r);if(r)setPage(r.page)}
   const [docs, setDocs] = useState<DocSummary[]>([]);
   const [doc, setDoc] = useState<Doc | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -33,7 +37,7 @@ export default function Review({ labels, selected, onSelect }: Props) {
     setMessage(null);
     if (selected == null) return setDoc(null);
     api.get(selected).then((d) => {
-      setDoc(d);
+      setDoc(d);setRows(d.details.items??[]);setPage(1);setRegion(undefined);
       setForm(Object.fromEntries(Object.keys(labels).map((k) => [k, d.fields?.[k as FieldKey]?.toString() ?? ""])));
     });
   }, [selected, labels]);
@@ -42,7 +46,7 @@ export default function Review({ labels, selected, onSelect }: Props) {
     if (!doc) return;
     try {
       const fields = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim() || null]));
-      const updated = await api.review(doc.id, fields, approve);
+      const updated = await api.review(doc.id, fields, approve,rows);
       setDoc(updated);
       setMessage({ kind: "ok", text: approve ? "承認しました" : "保存しました（検証を再実行）" });
       loadList();
@@ -116,7 +120,15 @@ export default function Review({ labels, selected, onSelect }: Props) {
 
         {doc && (
           <section className="card preview">
-            <img src={api.previewUrl(doc.id)} alt={doc.filename} />
+            <div className="actions">
+            <button className="btn small" disabled={page<=1} onClick={()=>setPage(page-1)}>前へ</button>
+            {page} / {doc.details.pages??1}
+            <button className="btn small" disabled={page>=(doc.details.pages??1)} onClick={()=>setPage(page+1)}>次へ</button></div>
+            <div style={{position:"relative"}}>
+            <img src={api.previewUrl(doc.id)+"?page="+page} alt={doc.filename} />
+            {region?.page===page && <div className="marker" style={{left:region.box[0]*100+"%",top:region.box[1]*100+"%",width:(region.box[2]-region.box[0])*100+"%",height:(region.box[3]-region.box[1])*100+"%"}}/>}</div>
+            <details><summary>抽出履歴 · {doc.details.attempts?.length??1} 回 / 保存 {doc.details.revisions?.length??0} 回</summary>
+            {doc.details.attempts?.map((a,i)=><p key={i}>{i+1}. {a.method} · エラー {a.rank[0]}</p>)}</details>
             <button className="btn ghost small" onClick={() => setShowOcr((s) => !s)}>
               {showOcr ? "OCRテキストを隠す" : "OCRテキストを表示"}
             </button>
@@ -149,11 +161,12 @@ export default function Review({ labels, selected, onSelect }: Props) {
               }}
             >
               {(Object.keys(labels) as FieldKey[]).map((k) => {
-                const issue = issueFor(k);
+                const issue = issueFor(k); const ev=doc.details.evidence?.[k];
                 return (
                   <label key={k} className={`field ${issue ? issue.level : ""}`}>
-                    <span>{labels[k]}</span>
+                    <span>{labels[k]} <small title="原文の読取スコア（確率ではありません）">{ev?.score??"—"}</small></span>
                     <input
+                      onFocus={()=>focus(ev)}
                       value={form[k] ?? ""}
                       inputMode={AMOUNTS.includes(k) ? "numeric" : undefined}
                       placeholder={AMOUNTS.includes(k) ? "円" : k.endsWith("date") ? "YYYY-MM-DD" : ""}
@@ -163,6 +176,14 @@ export default function Review({ labels, selected, onSelect }: Props) {
                   </label>
                 );
               })}
+              <h4>明細 · {rows.length} 行</h4>
+              <div className="ledger"><table><thead><tr>{["品名","数量","単価","金額","税率%",""].map(t=><th key={t}>{t}</th>)}</tr></thead>
+              <tbody>{rows.map((r,i)=><tr key={i}>{(["description","quantity","unit_price","amount","tax_rate"] as const).map(k=>
+                <td key={k}><input aria-label={k+" "+(i+1)} onFocus={()=>focus(doc.details.regions?.[i])} value={r[k]??""} onChange={e=>setRows(rows.map((v,j)=>i===j?{...v,[k]:k==="description"?e.target.value:e.target.value===""?null:Number(e.target.value)}:v))}/></td>)}
+                <td><button type="button" aria-label="行削除" onClick={()=>setRows(rows.filter((_,j)=>j!==i))}>×</button></td></tr>)}</tbody></table></div>
+              <button className="btn small" type="button" onClick={()=>setRows([...rows,{description:"",quantity:1,unit_price:0,amount:0,tax_rate:null}])}>＋ 行追加</button>
+              {doc.issues?.filter(x=>String(x.field)==="items").map((x,i)=><p className="alert error" key={i}>{x.message}</p>)}
+              {doc.status==="approved" && ["csv","json"].map(fmt=><a className="btn small" key={fmt} download={"approved."+fmt} href={"/api/documents/"+doc.id+"/export?fmt="+fmt}>{fmt.toUpperCase()}</a>)}
               {message && <div className={`alert ${message.kind}`}>{message.text}</div>}
               <div className="actions">
                 <button type="button" className="btn ghost danger" onClick={remove}>

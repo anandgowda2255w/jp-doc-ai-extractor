@@ -30,7 +30,10 @@ export interface DocSummary {
   method: string;
 }
 
+export type Row = {description:string; quantity:number; unit_price:number; amount:number; tax_rate:number|null}
+export type Region = {box:number[]; page:number; score:number}
 export interface Doc extends DocSummary {
+  details: {pages?:number; items?:Row[]; regions?:Region[]; evidence?:Partial<Record<FieldKey,Region>>; attempts?:{method:string;rank:number[]}[]; revisions?:unknown[]};
   ocr_text: string;
   ocr_source: "text-layer" | "ocr";
   ocr_conf: number | null;
@@ -112,8 +115,8 @@ export const api = {
   },
   samples: () => request<string[]>("/samples"),
   processSample: (name: string, mode: Mode) => request<Doc>(`/samples/${name}?mode=${mode}`, { method: "POST" }),
-  review: (id: number, fields: Record<string, string | null>, approve: boolean) =>
-    request<Doc>(`/documents/${id}`, json("PUT", { fields, approve })),
+  review: (id: number, fields: Record<string, string | null>, approve: boolean, items:Row[]) =>
+    request<Doc>(`/documents/${id}`, json("PUT", { fields, approve, items })),
   remove: (id: number) => request<{ deleted: number }>(`/documents/${id}`, { method: "DELETE" }),
   ask: (question: string) => request<Answer>("/ask", json("POST", { question })),
   evaluation: () => request<Evaluation>("/evaluation"),

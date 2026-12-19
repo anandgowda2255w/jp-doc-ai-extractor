@@ -249,8 +249,14 @@ def _retry_after(e: Exception, attempt: int) -> float:
 
 
 # ---------------------------------------------------------------- public API
+def require_local(url):
+    from urllib.parse import urlsplit
+    if urlsplit(url).hostname not in {"localhost","127.0.0.1","::1","ollama"}:
+        raise LLMError("Remote inference disabled")
+
 def chat(messages: list[dict], tools: list[dict] | None = None, json_mode: bool = False) -> dict:
     p = current_provider()
+    require_local(p.base_url)
     call = {"anthropic": _call_anthropic, "ollama": _call_ollama}.get(p.name, _call_openai)
     errors: list[str] = []
     code = None
@@ -281,6 +287,7 @@ def chat(messages: list[dict], tools: list[dict] | None = None, json_mode: bool 
 def embed(texts: list[str]) -> list[list[float]]:
     """BGE-M3 embeddings via Ollama (multilingual, strong on Japanese)."""
     try:
+        require_local(config.OLLAMA_URL)
         r = httpx.post(f"{config.OLLAMA_URL}/api/embed", json={"model": config.EMBED_MODEL, "input": texts},
                        timeout=120)
         r.raise_for_status()

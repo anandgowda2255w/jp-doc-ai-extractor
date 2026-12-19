@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, type Doc, type Mode } from "../api";
 
 const MODES: { id: Mode; label: string; desc: string }[] = [
-  { id: "hybrid", label: "ハイブリッド", desc: "LLM＋ルール（推奨）" },
+  { id: "hybrid", label: "ハイブリッド", desc: "LLM＋ルール（ローカル）" },
   { id: "llm", label: "LLMのみ", desc: "Tool Calling で抽出" },
   { id: "rules", label: "ルールのみ", desc: "LLM不要・高速" },
 ];
@@ -14,7 +14,7 @@ interface Result {
 }
 
 export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
-  const [mode, setMode] = useState<Mode>("hybrid");
+  const [mode, setMode] = useState<Mode>("rules");
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Result[]>([]);
   const [samples, setSamples] = useState<string[]>([]);

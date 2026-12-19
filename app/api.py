@@ -4,6 +4,7 @@ Run:  uvicorn app.api:app --port 8000
   * API under /api        (interactive docs at /docs)
   * React app at /        (after `npm run build` in web/; during development use `npm run dev`)
 """
+
 from __future__ import annotations
 
 import json
@@ -17,14 +18,18 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import config, llm, rag, store
-from .extract import extract
+from .workflow import analyze
+from . import layout
+import csv, io, datetime
 from .normalize import normalize_fields
-from .ocr import IMAGE_EXT, extract_text, render_preview
+from .ocr import IMAGE_EXT, render_preview
 from .schema import FIELD_LABELS, DocumentFields
 from .validate import validate
 
-app = FastAPI(title="Japanese Document AI Extractor",
-              description="請求書・見積書・納品書から項目を自動抽出し、確認・検索できるAPI")
+app = FastAPI(
+    title="Japanese Document AI Extractor",
+    description="請求書・見積書・納品書から項目を自動抽出し、確認・検索できるAPI",
+)
 api = APIRouter(prefix="/api")
 
 MAX_BYTES = 15 * 1024 * 1024
@@ -37,6 +42,7 @@ WEB_DIST = config.ROOT / "web" / "dist"
 
 class Review(BaseModel):
     fields: dict
+    items: list[layout.Item] | None = None
     approve: bool = False
 
 
@@ -51,17 +57,17 @@ def process(content: bytes, filename: str, mode: str) -> dict:
     if len(content) > MAX_BYTES:
         raise HTTPException(413, "ファイルサイズが大きすぎます（15MBまで）")
     try:
-        ocr = extract_text(content, filename)
-    except Exception as e:  # corrupt PDF / unreadable image
-        raise HTTPException(422, f"ファイルを読み取れませんでした: {e}") from e
-    try:
-        result = extract(ocr.text, mode=mode)
+        ocr, result, details = analyze(content, filename, mode)
+    except ValueError as e:
+        raise HTTPException(422, "ファイルを読み取れませんでした") from e
     except llm.LLMError as e:
-        raise HTTPException(503, f"LLMを利用できません（「ルールのみ」なら利用可能）: {e}") from e
+        raise HTTPException(
+            503, f"LLMを利用できません（「ルールのみ」なら利用可能）: {e}"
+        ) from e
     config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     path = config.UPLOAD_DIR / f"{uuid.uuid4().hex}{ext}"
     path.write_bytes(content)
-    doc_id = store.insert_document(filename, str(path), ocr, result)
+    doc_id = store.insert_document(filename, str(path), ocr, result, details)
     rag.index_document(doc_id)
     return store.get_document(doc_id)
 
@@ -77,14 +83,29 @@ def fields():
 
 
 @api.post("/documents")
-async def upload(file: UploadFile = File(...), mode: str = Query("hybrid", pattern=MODES)):
-    return process(await file.read(), file.filename or "", mode)
+async def upload(
+    file: UploadFile = File(...), mode: str = Query("hybrid", pattern=MODES)
+):
+    return process(await file.read(MAX_BYTES + 1), file.filename or "", mode)
 
 
 @api.get("/documents")
 def list_docs():
-    return [{k: d[k] for k in ("id", "filename", "created_at", "status", "fields", "issues", "method")}
-            for d in store.list_documents()]
+    return [
+        {
+            k: d[k]
+            for k in (
+                "id",
+                "filename",
+                "created_at",
+                "status",
+                "fields",
+                "issues",
+                "method",
+            )
+        }
+        for d in store.list_documents()
+    ]
 
 
 @api.get("/documents/{doc_id}")
@@ -96,22 +117,85 @@ def get_doc(doc_id: int):
 
 
 @api.get("/documents/{doc_id}/preview")
-def preview(doc_id: int):
+def preview(doc_id: int, page: int = Query(1, ge=1)):
     doc = get_doc(doc_id)
-    return Response(render_preview(Path(doc["path"]).read_bytes(), doc["filename"]), media_type="image/png")
+    if page > doc["details"].get("pages", 1):
+        raise HTTPException(404)
+    return Response(
+        render_preview(Path(doc["path"]).read_bytes(), doc["filename"], page=page),
+        media_type="image/png",
+    )
 
 
 @api.put("/documents/{doc_id}")
 def review(doc_id: int, body: Review):
-    get_doc(doc_id)
+    details = get_doc(doc_id)["details"]
     doc_fields = DocumentFields(**normalize_fields(body.fields))
-    issues = validate(doc_fields)
+    rows = (
+        details.get("items", [])
+        if body.items is None
+        else [r.model_dump() for r in body.items]
+    )
+    issues = validate(doc_fields) + layout.check(
+        rows, doc_fields.subtotal, doc_fields.tax
+    )
+    details["items"] = rows
+    details.setdefault("revisions", []).append(
+        dict(
+            time=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            fields=doc_fields.model_dump(),
+            items=rows,
+            approved=body.approve,
+        )
+    )
     if body.approve and any(i.level == "error" for i in issues):
-        raise HTTPException(422, {"message": "エラーが残っているため承認できません",
-                                  "issues": [i.model_dump() for i in issues]})
-    store.save_review(doc_id, doc_fields.model_dump(), [i.model_dump() for i in issues], body.approve)
+        raise HTTPException(
+            422,
+            {
+                "message": "エラーが残っているため承認できません",
+                "issues": [i.model_dump() for i in issues],
+            },
+        )
+    store.save_review(
+        doc_id,
+        doc_fields.model_dump(),
+        [i.model_dump() for i in issues],
+        body.approve,
+        details,
+    )
     rag.index_document(doc_id)  # keep the search index in sync with corrected values
     return store.get_document(doc_id)
+
+
+@api.get("/documents/{doc_id}/export")
+def export(doc_id: int, fmt: str = Query("json", pattern="^(csv|json)$")):
+    doc = get_doc(doc_id)
+    if doc["status"] != "approved":
+        raise HTTPException(409, "承認が必要です")
+    fields = doc["fields"]
+    rows = doc["details"].get("items", [])
+    if fmt == "json":
+        return {**fields, "items": rows}
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=[*fields, *layout.Item.model_fields])
+    writer.writeheader()
+    for row in rows or [{}]:
+        writer.writerow(
+            {
+                k: (
+                    "'" + v
+                    if isinstance(v, str)
+                    and v.lstrip().startswith(("=", "+", "-", "@"))
+                    else v
+                )
+                for k, v in {**fields, **row}.items()
+            }
+        )
+    return Response(
+        "\ufeff" + buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=approved.csv"},
+    )
 
 
 @api.delete("/documents/{doc_id}")
@@ -134,8 +218,9 @@ def ask(q: Question):
 
 @api.get("/samples")
 def samples():
-    return sorted(p.name for p in (SAMPLES / "scan").glob("*.png")) + \
-        sorted(p.name for p in (SAMPLES / "pdf").glob("*.pdf"))
+    return sorted(p.name for p in (SAMPLES / "scan").glob("*.png")) + sorted(
+        p.name for p in (SAMPLES / "pdf").glob("*.pdf")
+    )
 
 
 @api.post("/samples/{name}")
@@ -152,21 +237,36 @@ def process_sample(name: str, mode: str = Query("hybrid", pattern=MODES)):
 def evaluation():
     path = REPORTS / "evaluation.json"
     if not path.exists():
-        raise HTTPException(404, "評価結果がありません。python scripts/evaluate.py を実行してください")
+        raise HTTPException(
+            404, "評価結果がありません。python scripts/evaluate.py を実行してください"
+        )
     data = json.loads(path.read_text(encoding="utf-8"))
     summary = []
     for s, by_mode in data["results"].items():
         for m, rows in by_mode.items():
             n = len(rows)
-            summary.append({
-                "set": s, "mode": m,
-                "field_accuracy": sum(sum(r["ok"].values()) for r in rows) / (n * len(FIELD_LABELS)),
-                "perfect_documents": sum(all(r["ok"].values()) for r in rows) / n,
-                "per_field": {f: sum(r["ok"][f] for r in rows) / n for f in FIELD_LABELS},
-            })
-    timing = {s: {k: (sum(v) / len(v) if v else None) for k, v in t.items()} for s, t in data["timing"].items()}
-    return {"documents": len(data["ids"]), "summary": summary, "timing": timing,
-            "providers": data.get("providers", {})}
+            summary.append(
+                {
+                    "set": s,
+                    "mode": m,
+                    "field_accuracy": sum(sum(r["ok"].values()) for r in rows)
+                    / (n * len(FIELD_LABELS)),
+                    "perfect_documents": sum(all(r["ok"].values()) for r in rows) / n,
+                    "per_field": {
+                        f: sum(r["ok"][f] for r in rows) / n for f in FIELD_LABELS
+                    },
+                }
+            )
+    timing = {
+        s: {k: (sum(v) / len(v) if v else None) for k, v in t.items()}
+        for s, t in data["timing"].items()
+    }
+    return {
+        "documents": len(data["ids"]),
+        "summary": summary,
+        "timing": timing,
+        "providers": data.get("providers", {}),
+    }
 
 
 app.include_router(api)

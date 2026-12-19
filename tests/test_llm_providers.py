@@ -121,3 +121,9 @@ def test_server_errors_raise_and_never_invent(monkeypatch):
     monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: _resp(500, {"error": "boom"}))
     with pytest.raises(llm.LLMError, match="LLM call failed"):
         llm.chat([{"role": "user", "content": "x"}])
+
+
+@pytest.fixture(autouse=True)
+def mocked_transport(monkeypatch):
+    # Adapter contract tests use mocked HTTP exclusively.
+    monkeypatch.setattr(llm,"require_local",lambda url:None)
