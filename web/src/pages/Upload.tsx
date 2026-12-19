@@ -102,13 +102,12 @@ export default function Upload({ onOpen }: { onOpen: (id: number) => void }) {
 
         {samples.length > 0 && (
           <div className="samples">
-            <span className="muted">サンプルで試す:</span>
+            <span className="muted">合成データで試す:</span>
             {samples
-              .filter((s) => s.endsWith(".png"))
-              .slice(0, 6)
+              .filter((s) => /^doc_00[123]\./.test(s))
               .map((s) => (
                 <button key={s} className="chip" disabled={!!busy} onClick={() => run(s, () => api.processSample(s, mode))}>
-                  {s.replace(".png", "")} <small>スキャン</small>
+                  {s.slice(0,7)} <small>{s.endsWith(".png")?"スキャン":"PDF"}</small>
                 </button>
               ))}
           </div>

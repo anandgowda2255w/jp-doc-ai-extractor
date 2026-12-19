@@ -28,6 +28,8 @@ def summary_text(doc: dict) -> str:
         v = f.get(k)
         if v not in (None, ""):
             parts.append(f"{label}: {v:,}円" if isinstance(v, int) else f"{label}: {v}")
+    for item in (doc.get("details") or {}).get("items",[]):
+        parts.append(f"{item['description']} × {item['quantity']} = {item['amount']:,}円")
     return " / ".join(parts)
 
 

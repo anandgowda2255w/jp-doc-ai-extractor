@@ -1,0 +1,9 @@
+.git
+.env
+.venv
+web/node_modules
+web/dist
+data
+models
+tessdata
+**/__pycache__

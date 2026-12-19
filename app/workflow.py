@@ -1,11 +1,14 @@
 """Bounded local retry. Preserve all alternatives and require manual approval."""
 
+import time
 from langgraph.graph import StateGraph, START, END
 from . import layout, ocr, llm
 from .extract import extract
 
 
 def analyze(content, name, mode):
+    start = time.perf_counter()
+
     def read(state):
         attempt = len(state["history"])
         try:
@@ -64,6 +67,7 @@ def analyze(content, name, mode):
     graph.add_edge("retry", "extract")
     state = graph.compile().invoke({"history": []})
     page, result, rows, boxes = state["best"]
+    result.seconds = round(time.perf_counter() - start, 3)
     return (
         page,
         result,

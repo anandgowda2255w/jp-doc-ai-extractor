@@ -83,10 +83,8 @@ def fields():
 
 
 @api.post("/documents")
-async def upload(
-    file: UploadFile = File(...), mode: str = Query("hybrid", pattern=MODES)
-):
-    return process(await file.read(MAX_BYTES + 1), file.filename or "", mode)
+def upload(file: UploadFile = File(...), mode: str = Query("hybrid", pattern=MODES)):
+    return process(file.file.read(MAX_BYTES + 1), file.filename or "", mode)
 
 
 @api.get("/documents")
@@ -212,8 +210,19 @@ def ask(q: Question):
         raise HTTPException(422, "質問を入力してください")
     try:
         return rag.ask(q.question)
-    except llm.LLMError as e:
-        raise HTTPException(503, str(e)) from e
+    except llm.LLMError:
+        hits = rag.search_text(q.question, k=3)
+        snippets = [f"文書{h['doc_id']} · {h['text'][:350]}" for h in hits]
+        return dict(
+            answer="ローカル検索結果（原文抜粋）\n" + "\n".join(snippets)
+            if hits
+            else "一致する資料がありません。",
+            cited_documents=sorted({h["doc_id"] for h in hits}),
+            provider="keyword",
+            tool_calls=[
+                dict(tool="search_text", args={"query": q.question}, results=hits)
+            ],
+        )
 
 
 @api.get("/samples")
@@ -261,7 +270,29 @@ def evaluation():
         s: {k: (sum(v) / len(v) if v else None) for k, v in t.items()}
         for s, t in data["timing"].items()
     }
+    benchmark = []
+    for ext in ("pdf", "jpg"):
+        report = REPORTS / f"test-{ext}.json"
+        if not report.exists():
+            continue
+        tests = json.loads(report.read_text())
+        if len(tests) != 40:
+            continue
+        for key in ("before", "after"):
+            rows = [r[key] for r in tests]
+            benchmark.append(
+                dict(
+                    ext=ext,
+                    stage=key,
+                    accuracy=sum(r["fields"] for r in rows) / 400,
+                    perfect=sum(r["perfect"] for r in rows),
+                    f1=2
+                    * sum(r["tp"] for r in rows)
+                    / sum(r["found"] + r["expected"] for r in rows),
+                )
+            )
     return {
+        "benchmark": benchmark,
         "documents": len(data["ids"]),
         "summary": summary,
         "timing": timing,

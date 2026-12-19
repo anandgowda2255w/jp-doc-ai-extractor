@@ -9,3 +9,8 @@ web/dist/
 *.log
 .claude/
 tessdata/*.traineddata
+
+models/
+web/*.tsbuildinfo
+.env.*
+!.env.example

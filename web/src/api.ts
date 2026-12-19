@@ -62,6 +62,7 @@ export interface LlmInfo {
 }
 
 export interface Evaluation {
+  benchmark?: {ext:string;stage:string;accuracy:number;perfect:number;f1:number}[];
   documents: number;
   summary: {
     set: string;

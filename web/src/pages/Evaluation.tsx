@@ -43,10 +43,17 @@ export default function Evaluation({ labels }: { labels: Record<FieldKey, string
       <header className="page-header">
         <h1>精度評価</h1>
         <p>
-          正解が分かっている合成文書 {data.documents} 件 × 2種類（デジタルPDF・ノイズ入りスキャン画像）で、10項目の正解率を測定しました。
+          旧ベンチマーク · 正解が分かっている合成文書 {data.documents} 件 × 2種類（デジタルPDF・ノイズ入りスキャン画像）で、10項目の正解率を測定しました。
         </p>
       </header>
 
+      {!!data.benchmark?.length && <section className="card">
+        <h3>未学習レイアウト · 合成テスト 40 件</h3>
+        <table className="table"><thead><tr><th>入力</th><th>処理</th><th>項目正解率</th><th>明細 F1</th><th>完全一致</th></tr></thead>
+        <tbody>{data.benchmark.map(r=><tr key={r.ext+r.stage}><td>{r.ext.toUpperCase()}</td><td>{r.stage==="before"?"初回":"検証後"}</td><td>{pct(r.accuracy)}</td><td>{pct(r.f1)}</td><td>{r.perfect} / 40</td></tr>)}</tbody></table>
+        <p className="muted">完全一致には全項目と全明細の一致が必要です。JPG は Tesseract Fast を使用。</p>
+      </section>}
+      <h3>旧ベンチマーク · 10項目のみ</h3>
       <div className="stat-grid">
         {data.summary.map((s) => (
           <div key={`${s.set}-${s.mode}`} className="card stat">
