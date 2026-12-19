@@ -91,6 +91,8 @@ def read_image(image, page, psm):
             if words := recognize(image):
                 return group(words, page, *image.size)
         except Exception:
+            if os.getenv("STRICT_OCR") == "1":
+                raise
             import logging
 
             logging.getLogger(__name__).warning("Paddle unavailable, using Tesseract")

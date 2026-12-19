@@ -1,13 +1,23 @@
 """Validation only. Run separately per TESSDATA_DIR."""
 
 import json, time, sys
+import os
 from pathlib import Path
 from app.ocr import extract_text
 from app.extract import extract
 
+from scripts.verify import verify
+
+verify()
+if sys.argv[1] == "paddle":
+    os.environ["STRICT_OCR"] = "1"
+    if os.environ.get("OCR_ENGINE") != "paddle":
+        raise ValueError("Set OCR_ENGINE=paddle")
 records = json.loads(Path("reports/corpus.lock.json").read_text())
 results = []
 for i, r in enumerate(records):
+    if sys.argv[1] == "paddle" and len(results) == 8:
+        break
     if r["split"] != "validation":
         continue
     path = Path(f"data/corpus/{i:03}.jpg")

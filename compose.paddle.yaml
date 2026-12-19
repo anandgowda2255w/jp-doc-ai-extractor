@@ -1,0 +1,9 @@
+services:
+  extractor:
+    build:
+      args:
+        PADDLE: "1"
+    environment:
+      OCR_ENGINE: paddle
+    volumes:
+      - ./models:/srv/models:ro

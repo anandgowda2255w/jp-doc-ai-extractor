@@ -76,3 +76,25 @@ def test_review_exports(monkeypatch):
     assert len(c.put(url, json=body).json()["details"]["revisions"]) == 1
     assert len(c.get(url + "/export").json()["items"]) == 5
     assert "精密加工部品" in c.get(url + "/export?fmt=csv").text
+
+
+def test_local_search_when_ollama_unavailable(monkeypatch):
+    from app.api import app, rag, llm
+    from fastapi.testclient import TestClient
+
+    def unavailable(*args, **kwargs):
+        raise llm.LLMError("offline")
+
+    monkeypatch.setattr(llm, "chat", unavailable)
+    monkeypatch.setattr(llm, "embed", unavailable)
+    c = TestClient(app)
+    d = c.post("/api/samples/doc_003.pdf?mode=hybrid").json()
+    assert "fallback" in d["method"]
+    answer = c.post("/api/ask", json={"question": "精密加工部品"}).json()
+    assert d["id"] in answer["cited_documents"]
+    assert answer["provider"] == "keyword"
+    assert c.get(f"/api/documents/{d['id']}/preview?page=2").status_code == 404
+    assert (
+        c.post("/api/documents", files={"file": ("bad.pdf", b"broken")}).status_code
+        == 422
+    )

@@ -1,0 +1,138 @@
+[
+ {
+  "id": 120,
+  "seconds": 38.90336869099997,
+  "correct": 10,
+  "fields": {
+   "document_type": "請求書",
+   "document_number": "JP-120-5881",
+   "issue_date": "2026-02-08",
+   "due_date": "2026-03-10",
+   "vendor_name": "やまとテクノ株式会社",
+   "registration_number": "T8048400057440",
+   "customer_name": "富士見工業株式会社",
+   "subtotal": 673300,
+   "tax": 67330,
+   "total": 740630
+  }
+ },
+ {
+  "id": 121,
+  "seconds": 22.603434649000064,
+  "correct": 10,
+  "fields": {
+   "document_type": "見積書",
+   "document_number": "JP-121-0911",
+   "issue_date": "2026-09-01",
+   "due_date": "2026-10-01",
+   "vendor_name": "株式会社若葉商事",
+   "registration_number": "T5098663716234",
+   "customer_name": "株式会社東邦テクノ",
+   "subtotal": 532900,
+   "tax": 53290,
+   "total": 586190
+  }
+ },
+ {
+  "id": 122,
+  "seconds": 25.774241531000143,
+  "correct": 10,
+  "fields": {
+   "document_type": "納品書",
+   "document_number": "JP-122-1369",
+   "issue_date": "2026-10-31",
+   "due_date": null,
+   "vendor_name": "株式会社若葉テクノ",
+   "registration_number": "T9925008664817",
+   "customer_name": "北斗物産株式会社",
+   "subtotal": 719400,
+   "tax": 71940,
+   "total": 791340
+  }
+ },
+ {
+  "id": 123,
+  "seconds": 42.165930418000016,
+  "correct": 10,
+  "fields": {
+   "document_type": "領収書",
+   "document_number": "JP-123-1931",
+   "issue_date": "2026-01-30",
+   "due_date": null,
+   "vendor_name": "株式会社北斗テクノ",
+   "registration_number": "T2243281302504",
+   "customer_name": "みなとロジスティクス株式会社",
+   "subtotal": 785800,
+   "tax": 78580,
+   "total": 864380
+  }
+ },
+ {
+  "id": 124,
+  "seconds": 22.791201793000027,
+  "correct": 10,
+  "fields": {
+   "document_type": "請求書",
+   "document_number": "JP-124-3806",
+   "issue_date": "2026-03-24",
+   "due_date": "2026-04-23",
+   "vendor_name": "大和テクノ株式会社",
+   "registration_number": "T5271913698143",
+   "customer_name": "さくらソリューションズ株式会社",
+   "subtotal": 218700,
+   "tax": 18712,
+   "total": 237412
+  }
+ },
+ {
+  "id": 125,
+  "seconds": 23.107792864999965,
+  "correct": 10,
+  "fields": {
+   "document_type": "請求書",
+   "document_number": "JP-125-5083",
+   "issue_date": "2026-03-16",
+   "due_date": "2026-04-15",
+   "vendor_name": "株式会社あおば電機",
+   "registration_number": "T2918060073075",
+   "customer_name": "大和商事株式会社",
+   "subtotal": 248700,
+   "tax": 24870,
+   "total": 273570
+  }
+ },
+ {
+  "id": 126,
+  "seconds": 37.06097176800017,
+  "correct": 10,
+  "fields": {
+   "document_type": "見積書",
+   "document_number": "JP-126-3709",
+   "issue_date": "2026-01-19",
+   "due_date": "2026-02-18",
+   "vendor_name": "株式会社東邦テクノ",
+   "registration_number": "T6237340396329",
+   "customer_name": "若葉商事株式会社",
+   "subtotal": 243400,
+   "tax": 24340,
+   "total": 267740
+  }
+ },
+ {
+  "id": 127,
+  "seconds": 51.76351259900002,
+  "correct": 10,
+  "fields": {
+   "document_type": "納品書",
+   "document_number": "JP-127-7523",
+   "issue_date": "2026-04-14",
+   "due_date": null,
+   "vendor_name": "株式会社あおば精工",
+   "registration_number": "T3335262022240",
+   "customer_name": "株式会社みなとソリューションズ",
+   "subtotal": 937100,
+   "tax": 93710,
+   "total": 1030810
+  }
+ }
+]

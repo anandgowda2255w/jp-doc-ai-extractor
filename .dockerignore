@@ -7,3 +7,7 @@ data
 models
 tessdata
 **/__pycache__
+models
+.env.*
+docs
+notebooks

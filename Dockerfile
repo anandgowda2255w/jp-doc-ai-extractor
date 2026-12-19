@@ -9,6 +9,8 @@ WORKDIR /srv
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-jpn && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN --mount=type=secret,id=ca if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; pip install --no-cache-dir -r requirements.txt
+ARG PADDLE=0
+RUN --mount=type=secret,id=ca if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; if [ "$PADDLE" = "1" ]; then pip install --no-cache-dir rapidocr==3.10.1 onnxruntime; fi
 COPY app app
 COPY samples samples
 COPY reports reports

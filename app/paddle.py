@@ -7,6 +7,8 @@ from . import config
 def engine():
     from rapidocr import RapidOCR, ModelType, LangRec
 
+    if not all((config.PP_DIR / f"{task}.onnx").is_file() for task in ("det", "rec")):
+        raise FileNotFoundError("Run python -m scripts.paddle_weights")
     return RapidOCR(
         params={
             "Global.use_cls": False,

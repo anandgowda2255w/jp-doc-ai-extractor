@@ -1,0 +1,122 @@
+[
+ {
+  "id": 120,
+  "all": {
+   "chars": 212,
+   "edits": 4
+  },
+  "digits": {
+   "chars": 93,
+   "edits": 0
+  },
+  "japanese": {
+   "chars": 83,
+   "edits": 0
+  }
+ },
+ {
+  "id": 121,
+  "all": {
+   "chars": 241,
+   "edits": 10
+  },
+  "digits": {
+   "chars": 98,
+   "edits": 2
+  },
+  "japanese": {
+   "chars": 104,
+   "edits": 7
+  }
+ },
+ {
+  "id": 122,
+  "all": {
+   "chars": 255,
+   "edits": 13
+  },
+  "digits": {
+   "chars": 112,
+   "edits": 1
+  },
+  "japanese": {
+   "chars": 100,
+   "edits": 9
+  }
+ },
+ {
+  "id": 123,
+  "all": {
+   "chars": 247,
+   "edits": 13
+  },
+  "digits": {
+   "chars": 99,
+   "edits": 0
+  },
+  "japanese": {
+   "chars": 112,
+   "edits": 3
+  }
+ },
+ {
+  "id": 124,
+  "all": {
+   "chars": 204,
+   "edits": 4
+  },
+  "digits": {
+   "chars": 72,
+   "edits": 0
+  },
+  "japanese": {
+   "chars": 99,
+   "edits": 3
+  }
+ },
+ {
+  "id": 125,
+  "all": {
+   "chars": 186,
+   "edits": 4
+  },
+  "digits": {
+   "chars": 82,
+   "edits": 0
+  },
+  "japanese": {
+   "chars": 67,
+   "edits": 3
+  }
+ },
+ {
+  "id": 126,
+  "all": {
+   "chars": 194,
+   "edits": 37
+  },
+  "digits": {
+   "chars": 78,
+   "edits": 1
+  },
+  "japanese": {
+   "chars": 85,
+   "edits": 9
+  }
+ },
+ {
+  "id": 127,
+  "all": {
+   "chars": 233,
+   "edits": 8
+  },
+  "digits": {
+   "chars": 99,
+   "edits": 1
+  },
+  "japanese": {
+   "chars": 91,
+   "edits": 7
+  }
+ }
+]

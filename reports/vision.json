@@ -1,0 +1,104 @@
+{
+  "model": "HuggingFaceTB/SmolVLM-256M-Instruct",
+  "device": "cpu",
+  "prompt": [
+    {
+      "id": 120,
+      "answer": " 160005405",
+      "correct": false,
+      "seconds": 12.182407409000007
+    },
+    {
+      "id": 121,
+      "answer": " 532,900,5",
+      "correct": false,
+      "seconds": 7.313886971999864
+    },
+    {
+      "id": 122,
+      "answer": " 419400 71",
+      "correct": false,
+      "seconds": 6.9214870509999855
+    },
+    {
+      "id": 123,
+      "answer": " 140.20",
+      "correct": false,
+      "seconds": 5.257835870000008
+    },
+    {
+      "id": 124,
+      "answer": " 23741206",
+      "correct": false,
+      "seconds": 12.82438908500012
+    },
+    {
+      "id": 125,
+      "answer": " 2026/03/1",
+      "correct": false,
+      "seconds": 8.802871088000074
+    },
+    {
+      "id": 126,
+      "answer": " 206261740",
+      "correct": false,
+      "seconds": 12.633158882000089
+    },
+    {
+      "id": 127,
+      "answer": " 150,336,2",
+      "correct": false,
+      "seconds": 8.055543097999816
+    }
+  ],
+  "lora": [
+    {
+      "id": 120,
+      "answer": " 16000544",
+      "correct": false,
+      "seconds": 8.788390103999973
+    },
+    {
+      "id": 121,
+      "answer": " 532000",
+      "correct": false,
+      "seconds": 14.666918457000065
+    },
+    {
+      "id": 122,
+      "answer": " 11494",
+      "correct": false,
+      "seconds": 9.273413325000092
+    },
+    {
+      "id": 123,
+      "answer": " 140.2",
+      "correct": false,
+      "seconds": 13.16535807299988
+    },
+    {
+      "id": 124,
+      "answer": " 237412",
+      "correct": true,
+      "seconds": 16.820219197999904
+    },
+    {
+      "id": 125,
+      "answer": " 20640807",
+      "correct": false,
+      "seconds": 23.368413065999903
+    },
+    {
+      "id": 126,
+      "answer": " 126370",
+      "correct": false,
+      "seconds": 9.689694708999923
+    },
+    {
+      "id": 127,
+      "answer": " 12000",
+      "correct": false,
+      "seconds": 4.944790115999922
+    }
+  ]
+}

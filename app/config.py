@@ -19,6 +19,9 @@ def _load_dotenv(path: Path) -> None:
 
 
 _load_dotenv(ROOT / ".env")
+# Runs contain document text. Keep LangGraph telemetry off.
+for key in ("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2", "LANGCHAIN_TRACING"):
+    os.environ[key] = "false"
 
 # LLM settings (LLM_API_KEY, LLM_MODEL, LLM_BASE_URL) are read by app/llm.py.
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
