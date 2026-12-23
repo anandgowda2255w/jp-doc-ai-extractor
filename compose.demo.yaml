@@ -1,0 +1,7 @@
+# Demo on your own computer, without sign-in:
+#   docker compose -f compose.yaml -f compose.demo.yaml up --build
+name: document-ai-demo
+services:
+  extractor:
+    environment:
+      ALLOW_ANONYMOUS: "1"

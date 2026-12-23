@@ -46,6 +46,9 @@ def connect():
         con.executescript(SCHEMA)
         if "details" not in {r[1] for r in con.execute("PRAGMA table_info(documents)")}:
             con.execute("ALTER TABLE documents ADD COLUMN details TEXT DEFAULT '{}' ")
+        if "sha256" not in {r[1] for r in con.execute("PRAGMA table_info(documents)")}:
+            con.execute("ALTER TABLE documents ADD COLUMN sha256 TEXT")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_documents_sha ON documents(sha256)")
         yield con
         con.commit()
     finally:
@@ -62,7 +65,7 @@ def _row(r: sqlite3.Row | None) -> dict | None:
     return d
 
 
-def insert_document(filename: str, path: str, ocr, result, details=None) -> int:
+def insert_document(filename: str, path: str, ocr, result, details=None, sha256=None) -> int:
     with connect() as con:
         cur = con.execute(
             "INSERT INTO documents (filename, path, created_at, ocr_text, ocr_source, ocr_conf,"
@@ -81,8 +84,8 @@ def insert_document(filename: str, path: str, ocr, result, details=None) -> int:
             ),
         )
         con.execute(
-            "UPDATE documents SET details=? WHERE id=?",
-            (json.dumps(details or {}), cur.lastrowid),
+            "UPDATE documents SET details=?, sha256=? WHERE id=?",
+            (json.dumps(details or {}), sha256, cur.lastrowid),
         )
         return cur.lastrowid
 
@@ -102,10 +105,12 @@ def list_documents() -> list[dict]:
 
 def save_review(
     doc_id: int, fields: dict, issues: list[dict], approve: bool, details: dict
-) -> None:
+) -> bool:
+    """Save a review. False if the document was approved or deleted in the meantime."""
     with connect() as con:
-        con.execute(
-            "UPDATE documents SET details=?, corrected=?, issues=?, status=? WHERE id=?",
+        cur = con.execute(
+            "UPDATE documents SET details=?, corrected=?, issues=?, status=?"
+            " WHERE id=? AND status='review'",
             (
                 json.dumps(details),
                 json.dumps(fields, ensure_ascii=False),
@@ -114,6 +119,32 @@ def save_review(
                 doc_id,
             ),
         )
+        return cur.rowcount == 1
+
+
+def set_details(doc_id: int, issues: list[dict], details: dict, reopen: bool = False) -> None:
+    with connect() as con:
+        con.execute(
+            "UPDATE documents SET issues=?, details=? WHERE id=?",
+            (json.dumps(issues, ensure_ascii=False), json.dumps(details), doc_id),
+        )
+        if reopen:
+            con.execute("UPDATE documents SET status='review' WHERE id=?", (doc_id,))
+
+
+def find_duplicates(doc_id: int, sha256: str | None, fields: dict) -> list[int]:
+    """Other documents with the same file, or the same issuer and document number."""
+    vendor, number = fields.get("vendor_name"), fields.get("document_number")
+    found = []
+    for d in list_documents():
+        other = d["fields"] or {}
+        same_file = sha256 and d.get("sha256") == sha256
+        same_number = vendor and number and (
+            (other.get("vendor_name"), other.get("document_number")) == (vendor, number)
+        )
+        if d["id"] != doc_id and (same_file or same_number):
+            found.append(d["id"])
+    return sorted(found)
 
 
 def delete_document(doc_id: int) -> None:

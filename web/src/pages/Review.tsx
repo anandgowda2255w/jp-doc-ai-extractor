@@ -69,13 +69,19 @@ export default function Review({ labels, selected, onSelect }: Props) {
     });
   }, [selected, labels]);
 
-  const save = async (approve: boolean) => {
+  const save = async (approve: boolean, confirmed = false) => {
     if (!doc) return;
     try {
       const fields = Object.fromEntries(
         Object.entries(form).map(([k, v]) => [k, v.trim() || null]),
       );
-      const updated = await api.review(doc.id, fields, approve, rows);
+      const updated = await api.review(
+        doc.id,
+        fields,
+        approve,
+        rows,
+        confirmed,
+      );
       setDoc(updated);
       setMessage({
         kind: "ok",
@@ -86,17 +92,42 @@ export default function Review({ labels, selected, onSelect }: Props) {
       // the server re-validated the edited values: show each problem on its field
       if (e instanceof ApiError && e.issues)
         setDoc({ ...doc, issues: e.issues });
+      if (e instanceof ApiError && e.needsConfirmation) {
+        const points = e.issues
+          ?.filter((i) => i.level === "confirm")
+          .map((i) => "・" + i.message)
+          .join("\n");
+        if (confirm(`原本を確認しましたか？\n\n${points}\n\nこのまま承認しますか？`))
+          return save(true, true);
+      }
       setMessage({ kind: "error", text: (e as Error).message });
     }
   };
 
   const remove = async () => {
     if (!doc || !confirm(`${doc.filename} を削除しますか？`)) return;
-    await api.remove(doc.id);
-    onSelect(null);
-    loadList();
+    try {
+      await api.remove(doc.id);
+      onSelect(null);
+      loadList();
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    }
   };
 
+  const reopen = async () => {
+    if (!doc || !confirm("承認を取り消して修正しますか？")) return;
+    try {
+      setDoc(await api.reopen(doc.id));
+      setMessage(null);
+      loadList();
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    }
+  };
+
+  // Approved values are read-only until the approval is taken back
+  const locked = doc?.status === "approved";
   const visible = docs.filter((d) => filter === "all" || d.status === filter);
   const issueFor = (k: FieldKey) => doc?.issues?.find((i) => i.field === k);
 
@@ -270,7 +301,7 @@ export default function Review({ labels, selected, onSelect }: Props) {
                 return (
                   <label
                     key={k}
-                    className={`field ${issue ? issue.level : ""}`}
+                    className={`field ${issue ? (issue.level === "confirm" ? "warning" : issue.level) : ""}`}
                   >
                     <span>
                       {labels[k]}{" "}
@@ -283,6 +314,7 @@ export default function Review({ labels, selected, onSelect }: Props) {
                     </span>
                     <input
                       onFocus={() => focus(ev)}
+                      readOnly={locked}
                       value={form[k] ?? ""}
                       inputMode={AMOUNTS.includes(k) ? "numeric" : undefined}
                       placeholder={
@@ -327,6 +359,7 @@ export default function Review({ labels, selected, onSelect }: Props) {
                           <td key={k}>
                             <input
                               aria-label={k + " " + (i + 1)}
+                              readOnly={locked}
                               onFocus={() =>
                                 focus(
                                   rows.length === doc.details.regions?.length
@@ -364,6 +397,7 @@ export default function Review({ labels, selected, onSelect }: Props) {
                           <button
                             type="button"
                             aria-label="行削除"
+                            hidden={locked}
                             onClick={() =>
                               setRows(rows.filter((_, j) => j !== i))
                             }
@@ -379,6 +413,7 @@ export default function Review({ labels, selected, onSelect }: Props) {
               <button
                 className="btn small"
                 type="button"
+                hidden={locked}
                 onClick={() =>
                   setRows([
                     ...rows,
@@ -416,24 +451,32 @@ export default function Review({ labels, selected, onSelect }: Props) {
                 <div className={`alert ${message.kind}`}>{message.text}</div>
               )}
               <div className="actions">
-                <button
-                  type="button"
-                  className="btn ghost danger"
-                  onClick={remove}
-                >
-                  削除
-                </button>
-                <span className="spacer" />
-                <button type="submit" className="btn">
-                  保存
-                </button>
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => save(true)}
-                >
-                  承認
-                </button>
+                {locked ? (
+                  <button type="button" className="btn" onClick={reopen}>
+                    承認を取り消す
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn ghost danger"
+                      onClick={remove}
+                    >
+                      削除
+                    </button>
+                    <span className="spacer" />
+                    <button type="submit" className="btn">
+                      保存
+                    </button>
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={() => save(true)}
+                    >
+                      承認
+                    </button>
+                  </>
+                )}
               </div>
             </form>
           </section>

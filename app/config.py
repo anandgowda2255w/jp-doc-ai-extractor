@@ -36,6 +36,13 @@ DATA_DIR = Path(os.getenv("DATA_DIR", ROOT / "data"))
 DB_PATH = Path(os.getenv("DB_PATH", DATA_DIR / "app.db"))
 UPLOAD_DIR = DATA_DIR / "uploads"
 
+# Reviewers who may sign in, as "name:salt.hash,..." from `python -m app.auth NAME`
+APP_USERS = os.getenv("APP_USERS", "")
+# Only for a demo on your own computer: no sign-in at all
+ALLOW_ANONYMOUS = os.getenv("ALLOW_ANONYMOUS", "0") == "1"
+# Documents read at the same time. OCR uses a full CPU core each.
+MAX_JOBS = int(os.getenv("MAX_JOBS", "2"))
+
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 OCR_ENGINE = os.getenv("OCR_ENGINE", "tesseract")

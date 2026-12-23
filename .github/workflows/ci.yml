@@ -11,12 +11,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt playwright
+      - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
-      - run: docker compose up --build --wait --wait-timeout 90
+      - name: Refuses to start without users
+        run: |
+          docker compose build
+          if docker compose run --rm extractor; then exit 1; fi
+      - run: docker compose -f compose.yaml -f compose.demo.yaml up --build --wait --wait-timeout 90
       - run: python -m playwright install --with-deps chromium
       - run: python scripts/browser_check.py
-      - run: docker compose logs
+      - run: docker compose -p document-ai-demo logs
         if: failure()
-      - run: docker compose down
+      - run: docker compose -p document-ai-demo down
         if: always()

@@ -27,6 +27,11 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 _CJK = r"　-ヿ㐀-鿿＀-￯"
 
 
+# A page can declare any size, and rendering one allocates memory for every pixel
+MAX_PIXELS = 24_000_000
+MAX_CHARS = 200_000
+
+
 @dataclass
 class OCRResult:
     text: str
@@ -82,7 +87,7 @@ def group(words, page, width, height):
 
 
 def read_image(image, page, psm):
-    if image.width * image.height > 24000000 or image.height / image.width > 9:
+    if image.width * image.height > MAX_PIXELS or image.height / image.width > 9:
         raise ValueError("Image dimensions exceed limit")
     if config.OCR_ENGINE == "paddle" and psm == 6:
         from .paddle import recognize
@@ -122,6 +127,8 @@ def extract_text(content, filename, psm=6):
                 raise ValueError("Expected 1–12 pages")
             for page in doc:
                 raw = page.get_text()
+                if len(raw) > MAX_CHARS:
+                    raise ValueError("Page has too much text")
                 if len("".join(raw.split())) >= 20 or (
                     raw.strip() and not page.get_images()
                 ):
@@ -132,7 +139,7 @@ def extract_text(content, filename, psm=6):
                     texts.append(clean_japanese(raw))
                     sources.add("text-layer")
                 else:
-                    if page.rect.get_area() * (config.OCR_DPI / 72) ** 2 > 24000000:
+                    if page.rect.get_area() * (config.OCR_DPI / 72) ** 2 > MAX_PIXELS:
                         raise ValueError("Page too large")
                     pix = page.get_pixmap(dpi=config.OCR_DPI, colorspace=fitz.csGRAY)
                     part = read_image(
@@ -144,7 +151,11 @@ def extract_text(content, filename, psm=6):
                     sources.add("ocr")
                 lines.extend(part)
     elif Path(filename).suffix.lower() in IMAGE_EXT:
-        lines = read_image(Image.open(io.BytesIO(content)), 1, psm)
+        image = Image.open(io.BytesIO(content))
+        # Reading only the first page would silently drop the rest
+        if getattr(image, "n_frames", 1) > 1:
+            raise ValueError("Multi-page images are not supported. Use PDF")
+        lines = read_image(image, 1, psm)
         texts.append("\n".join(l["text"] for l in lines))
         sources.add("ocr")
     else:
@@ -162,7 +173,9 @@ def extract_text(content, filename, psm=6):
 def render_preview(content, filename, dpi=110, page=1):
     if filename.lower().endswith(".pdf"):
         with fitz.open(stream=content, filetype="pdf") as doc:
-            return doc[page - 1].get_pixmap(dpi=dpi).tobytes("png")
+            sheet = doc[page - 1]
+            fits = 72 * (MAX_PIXELS / max(sheet.rect.get_area(), 1)) ** 0.5
+            return sheet.get_pixmap(dpi=max(1, int(min(dpi, fits)))).tobytes("png")
     buf = io.BytesIO()
     ImageOps.exif_transpose(Image.open(io.BytesIO(content))).convert("RGB").save(
         buf, "PNG"

@@ -9,7 +9,7 @@ Review Japanese invoices, quotations, delivery notes and receipts before exporti
 ## Run locally
 
 ```sh
-docker compose up
+docker compose -f compose.yaml -f compose.demo.yaml up --build
 ```
 
 Open [the app](http://localhost:8000) or [API docs](http://localhost:8000/docs). The first build downloads base images, Python packages, Node packages and Japanese OCR data. No API key, GPU or model subscription is needed. The app binds to loopback. SQLite, uploads and revision history persist in the documents volume. Use fictional data.
@@ -18,6 +18,20 @@ Open [the app](http://localhost:8000) or [API docs](http://localhost:8000/docs).
 2. Focus a quantity to highlight its source. Change it and try 承認. Restore the original quantity to clear the arithmetic error.
 3. Approve and download CSV or JSON. Try AIに質問 with 精密加工部品. Without Ollama it returns matching excerpts and document links.
 4. Compare a scan with the retry box enabled and disabled. Check the row count against the source even when totals balance.
+
+## Run it for a team
+
+```sh
+docker compose build
+docker compose run --rm extractor python -m app.auth NAME   # prints an entry for APP_USERS
+cp .env.example .env                                        # paste the entry, comma-separated
+docker compose up -d
+```
+
+- The app refuses to start without users. Passwords are stored as salted scrypt hashes, and repeated wrong passwords are blocked for 15 minutes.
+- Sign-in uses HTTP Basic, so put an HTTPS reverse proxy in front of `127.0.0.1:8000`. Set `FORWARDED_ALLOW_IPS` to the proxy's address so blocking works per visitor.
+- All users share one role and one document list.
+- Back up the `documents` volume. It holds the originals, the database and the history. The container runs as user 10001, so a volume from an older version needs `docker compose run --rm --user root extractor chown -R app data` once.
 
 ![Japanese upload screen with synthetic samples](docs/upload.png)
 ![Reviewing a delivery note with the source row highlighted](docs/review.png)
@@ -45,7 +59,7 @@ flowchart TD
 - **Layout.** Cluster words by vertical position and sort left to right. Detect a header and parse aligned rows with description, quantity, unit price, amount and optional tax rate. Store normalized page coordinates. This is geometric layout analysis. No learned layout detector is required.
 - **Validation.** Normalize full-width text, Japanese era dates, currency and company honorifics. Check required fields, date order, registration check digits, line products, subtotal, grouped tax and total. A valid check digit does not prove registration.
 - **Recovery.** Try segmentation modes 6, 4 and 11 at most once each. Rank attempts by error count, missing rows, issue count and missing fields. Keep alternatives in the document details. Retries use rules and reread the document. They can lose correct rows. Disable the checkbox or pass `retry=false` for a single pass.
-- **Review.** Scores are source-line heuristics. Digital words start at 100. OCR uses mean token scores. A flagged field is capped at 40. Missing evidence is shown as a dash. The low-score filter uses 80 as a display threshold. Scores refer to the original prediction and are not calibrated probabilities. Approval is always manual. Errors block approval, warnings do not.
+- **Review.** Scores are source-line heuristics. Digital words start at 100. OCR uses mean token scores. A flagged field is capped at 40. Missing evidence is shown as a dash. The low-score filter uses 80 as a display threshold. Scores refer to the original prediction and are not calibrated probabilities. Approval is always manual. Errors block approval, warnings do not. A total without subtotal, tax or rows, or a likely duplicate (same file, or same issuer and number), needs an explicit confirmation that is kept in the history. Approved documents are locked until someone takes the approval back. The history records who uploaded, saved, approved and reopened.
 - **Search.** Corrections reindex the document. Keyword retrieval uses Japanese bigrams. Optional local BGE-M3 embeddings and Ollama tool calls support semantic and structured search. Search includes unapproved material and original OCR, so verify citations before use.
 
 ## Results on synthetic data
@@ -94,7 +108,7 @@ The historical [30-document report](reports/evaluation.md) uses different layout
 Python 3.12, Node 22 and Tesseract 5 with jpn and eng are recommended. From the repository root, install dependencies into a fresh virtual environment.
 
 ```sh
-pip install -r requirements.txt playwright
+pip install -r requirements-dev.txt
 python -m pytest -q
 (cd web && npm ci && npm run build)
 python -m playwright install chromium
@@ -139,7 +153,7 @@ The model downloader verifies SHA-256 before writing ONNX files. Paddle falls ba
 
 - Supports PDFs up to 12 pages and uploads up to 15 MiB. Scans may be slow. Mixed-page routing cannot reliably separate an image and a misleading text layer on one page. Geometric matching can associate repeated amounts with the wrong line.
 - The synthetic scans use grayscale, rotation, blur and JPEG compression. Multi-page scans are vertically concatenated. Real photos, handwriting, vertical writing, wrapped names, discounts and complex tables need separate evaluation. Row arithmetic assumes positive integer quantities and whole yen.
-- Single-user demonstration without authentication or encryption at rest. Files and revisions remain local until deletion. Protect the data volume. Keep untrusted documents away from public-facing deployments.
+- No encryption at rest and no separate roles. Files and revisions remain local until deletion. Protect the data volume. Keep untrusted documents away from public-facing deployments.
 - Tesseract, PaddleOCR and SmolVLM model cards or projects list Apache 2.0. Review the specific weights and redistribution terms before shipping. [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html#license) is offered under AGPL or commercial terms. No third-party model weights are bundled.
 
 ## 日本語概要

@@ -16,7 +16,7 @@ export type FieldKey = keyof Fields;
 
 export interface Issue {
   field: FieldKey;
-  level: "error" | "warning";
+  level: "error" | "warning" | "confirm";
   message: string;
 }
 
@@ -97,6 +97,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public issues?: Issue[],
+    public needsConfirmation = false,
   ) {
     super(message);
   }
@@ -107,14 +108,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let message = `${res.status}`;
     let issues: Issue[] | undefined;
+    let confirm = false;
     try {
       const d = (await res.json()).detail;
       message = typeof d === "string" ? d : (d?.message ?? JSON.stringify(d));
       issues = typeof d === "object" ? d?.issues : undefined;
+      confirm = Boolean(d?.needs_confirmation);
     } catch {
       /* not JSON */
     }
-    throw new ApiError(message, issues);
+    throw new ApiError(message, issues, confirm);
   }
   return res.json() as Promise<T>;
 }
@@ -149,8 +152,14 @@ export const api = {
     fields: Record<string, string | null>,
     approve: boolean,
     items: Row[],
+    confirm = false,
   ) =>
-    request<Doc>(`/documents/${id}`, json("PUT", { fields, approve, items })),
+    request<Doc>(
+      `/documents/${id}`,
+      json("PUT", { fields, approve, items, confirm }),
+    ),
+  reopen: (id: number) =>
+    request<Doc>(`/documents/${id}/reopen`, { method: "POST" }),
   remove: (id: number) =>
     request<{ deleted: number }>(`/documents/${id}`, { method: "DELETE" }),
   ask: (question: string) =>

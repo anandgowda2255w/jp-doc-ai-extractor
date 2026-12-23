@@ -34,7 +34,7 @@ class DocumentFields(BaseModel):
 
 class Issue(BaseModel):
     field: str
-    level: str  # "error" | "warning"
+    level: str  # "error" | "warning" | "confirm" (approval needs an explicit yes)
     message: str
 
 

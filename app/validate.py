@@ -7,6 +7,20 @@ from .schema import DocumentFields, Issue
 REQUIRED = ["document_type", "issue_date", "vendor_name", "total"]
 
 
+def incomplete(f: DocumentFields, items: list[dict]) -> list[Issue]:
+    """Gaps that leave the total unproven. A reviewer can accept them, but only explicitly."""
+    issues: list[Issue] = []
+    if f.total is not None and f.total <= 0:
+        issues.append(Issue(field="total", level="confirm", message="合計金額が0円以下です"))
+    if f.total is not None and (f.subtotal is None or f.tax is None):
+        issues.append(Issue(field="total", level="confirm",
+                            message="小計または消費税がないため、合計金額を検算できません"))
+    if not items:
+        issues.append(Issue(field="items", level="confirm",
+                            message="明細がないため、金額の根拠を確認できません"))
+    return issues
+
+
 def validate(f: DocumentFields) -> list[Issue]:
     issues: list[Issue] = []
     for name in REQUIRED:

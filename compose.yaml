@@ -1,6 +1,14 @@
 services:
   extractor:
     build: .
+    restart: unless-stopped
+    environment:
+      # Reviewers who may sign in. The app refuses to start without any.
+      APP_USERS: ${APP_USERS:-}
+      ALLOW_ANONYMOUS: ${ALLOW_ANONYMOUS:-0}
+      MAX_JOBS: ${MAX_JOBS:-2}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    # Put an HTTPS reverse proxy in front of this before others connect
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["documents:/srv/data"]
     healthcheck:
