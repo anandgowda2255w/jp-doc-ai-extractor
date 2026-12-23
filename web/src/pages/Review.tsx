@@ -49,11 +49,13 @@ export default function Review({ labels, selected, onSelect }: Props) {
     if (selected == null && docs.length) onSelect(docs[0].id);
   }, [docs, selected, onSelect]);
 
-  useEffect(() => {
-    setMessage(null);
-    if (selected == null) return setDoc(null);
-    api.get(selected).then((d) => {
+  // What the server has now, when someone else saved while this form was open
+  const [latest, setLatest] = useState<Doc | null>(null);
+
+  const show = useCallback(
+    (d: Doc) => {
       setDoc(d);
+      setLatest(null);
       setRows(d.details.items ?? []);
       setLowOnly(false);
       setPage(1);
@@ -66,8 +68,32 @@ export default function Review({ labels, selected, onSelect }: Props) {
           ]),
         ),
       );
-    });
-  }, [selected, labels]);
+    },
+    [labels],
+  );
+
+  useEffect(() => {
+    setMessage(null);
+    setLatest(null);
+    if (selected == null) return setDoc(null);
+    let current = true;
+    api.get(selected).then((d) => current && show(d));
+    return () => {
+      current = false;
+    };
+  }, [selected, show]);
+
+  // Nothing typed here is thrown away: the reviewer sees both versions and chooses
+  const failed = async (e: unknown) => {
+    setMessage({ kind: "error", text: (e as Error).message });
+    if (!doc || !(e instanceof ApiError) || e.status !== 409) return;
+    try {
+      setLatest(await api.get(doc.id));
+    } catch (gone) {
+      setMessage({ kind: "error", text: (gone as Error).message });
+    }
+    loadList();
+  };
 
   const save = async (approve: boolean, confirmed = false) => {
     if (!doc) return;
@@ -81,8 +107,10 @@ export default function Review({ labels, selected, onSelect }: Props) {
         approve,
         rows,
         confirmed,
+        doc.revision,
       );
       setDoc(updated);
+      setLatest(null);
       setMessage({
         kind: "ok",
         text: approve ? "承認しました" : "保存しました（検証を再実行）",
@@ -100,29 +128,29 @@ export default function Review({ labels, selected, onSelect }: Props) {
         if (confirm(`原本を確認しましたか？\n\n${points}\n\nこのまま承認しますか？`))
           return save(true, true);
       }
-      setMessage({ kind: "error", text: (e as Error).message });
+      await failed(e);
     }
   };
 
   const remove = async () => {
     if (!doc || !confirm(`${doc.filename} を削除しますか？`)) return;
     try {
-      await api.remove(doc.id);
+      await api.remove(doc.id, doc.revision);
       onSelect(null);
       loadList();
     } catch (e) {
-      setMessage({ kind: "error", text: (e as Error).message });
+      await failed(e);
     }
   };
 
   const reopen = async () => {
     if (!doc || !confirm("承認を取り消して修正しますか？")) return;
     try {
-      setDoc(await api.reopen(doc.id));
+      show(await api.reopen(doc.id, doc.revision));
       setMessage(null);
       loadList();
     } catch (e) {
-      setMessage({ kind: "error", text: (e as Error).message });
+      await failed(e);
     }
   };
 
@@ -449,6 +477,53 @@ export default function Review({ labels, selected, onSelect }: Props) {
                 ))}
               {message && (
                 <div className={`alert ${message.kind}`}>{message.text}</div>
+              )}
+              {latest && (
+                <div className="alert error" role="alert">
+                  <strong>サーバー上の最新の内容</strong>
+                  <ul>
+                    {(Object.keys(labels) as FieldKey[])
+                      .filter(
+                        (k) =>
+                          (latest.fields?.[k]?.toString() ?? "") !==
+                          (form[k] ?? "").trim(),
+                      )
+                      .map((k) => (
+                        <li key={k}>
+                          {labels[k]}: {latest.fields?.[k]?.toString() || "—"}
+                          （入力中: {form[k] || "—"}）
+                        </li>
+                      ))}
+                    {JSON.stringify(latest.details.items ?? []) !==
+                      JSON.stringify(rows) && <li>明細行が異なります</li>}
+                    {latest.status === "approved" && <li>すでに承認済みです</li>}
+                  </ul>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => {
+                        show(latest);
+                        setMessage(null);
+                      }}
+                    >
+                      最新の内容に切り替える
+                    </button>
+                    {latest.status !== "approved" && (
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() => {
+                          setDoc(latest);
+                          setLatest(null);
+                          setMessage(null);
+                        }}
+                      >
+                        自分の入力を残して続ける
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
               <div className="actions">
                 {locked ? (

@@ -39,6 +39,7 @@ export type Row = {
 };
 export type Region = { box: number[]; page: number; score: number };
 export interface Doc extends DocSummary {
+  revision: number;
   details: {
     pages?: number;
     items?: Row[];
@@ -98,6 +99,7 @@ export class ApiError extends Error {
     message: string,
     public issues?: Issue[],
     public needsConfirmation = false,
+    public status = 0,
   ) {
     super(message);
   }
@@ -117,7 +119,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* not JSON */
     }
-    throw new ApiError(message, issues, confirm);
+    throw new ApiError(message, issues, confirm, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -152,16 +154,17 @@ export const api = {
     fields: Record<string, string | null>,
     approve: boolean,
     items: Row[],
-    confirm = false,
+    confirm: boolean,
+    revision: number,
   ) =>
     request<Doc>(
       `/documents/${id}`,
-      json("PUT", { fields, approve, items, confirm }),
+      json("PUT", { fields, approve, items, confirm, revision }),
     ),
-  reopen: (id: number) =>
-    request<Doc>(`/documents/${id}/reopen`, { method: "POST" }),
-  remove: (id: number) =>
-    request<{ deleted: number }>(`/documents/${id}`, { method: "DELETE" }),
+  reopen: (id: number, revision: number) =>
+    request<Doc>(`/documents/${id}/reopen?revision=${revision}`, { method: "POST" }),
+  remove: (id: number, revision: number) =>
+    request<{ deleted: number }>(`/documents/${id}?revision=${revision}`, { method: "DELETE" }),
   ask: (question: string) =>
     request<Answer>("/ask", json("POST", { question })),
   evaluation: () => request<Evaluation>("/evaluation"),

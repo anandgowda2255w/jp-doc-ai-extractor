@@ -80,6 +80,16 @@ class Review(BaseModel):
     approve: bool = False
     # The reviewer accepts the listed gaps, such as a missing tax amount or a duplicate
     confirm: bool = False
+    # The revision the reviewer was looking at. Without it only truly simultaneous saves are caught
+    revision: int | None = None
+
+
+CHANGED = "他のユーザーが先に更新しました。最新の内容を確認してください"
+
+
+def expect(doc: dict, revision: int | None) -> None:
+    if revision is not None and revision != doc["revision"]:
+        raise HTTPException(409, CHANGED)
 
 
 class Question(BaseModel):
@@ -135,7 +145,8 @@ def process(
         path.unlink(missing_ok=True)
         raise
     result.issues.extend(to_confirm(doc_id, sha256, result.fields, details["items"]))
-    store.set_details(doc_id, [i.model_dump() for i in result.issues], details)
+    store.set_first_issues(doc_id, [i.model_dump() for i in result.issues])
+    store.remove_deleted_files()
     rag.index_document(doc_id)
     return get_doc(doc_id)
 
@@ -216,6 +227,7 @@ def review(doc_id: int, body: Review, request: Request):
     doc = load(doc_id)
     if doc["status"] == "approved":
         raise HTTPException(409, "承認済みです。修正するには承認を取り消してください")
+    expect(doc, body.revision)
     details = doc["details"]
     doc_fields = DocumentFields(**normalize_fields(body.fields))
     rows = (
@@ -261,24 +273,27 @@ def review(doc_id: int, body: Review, request: Request):
         [i.model_dump() for i in issues + questions],
         body.approve,
         details,
+        doc["revision"],
     )
     if not saved:
-        raise HTTPException(409, "他のユーザーが先に更新しました。再読み込みしてください")
+        raise HTTPException(409, CHANGED)
     rag.index_document(doc_id)  # keep the search index in sync with corrected values
     return get_doc(doc_id)
 
 
 @api.post("/documents/{doc_id}/reopen")
-def reopen(doc_id: int, request: Request):
+def reopen(doc_id: int, request: Request, revision: int | None = None):
     """Take back an approval so the values can be corrected. The history keeps both."""
     doc = load(doc_id)
     if doc["status"] != "approved":
         raise HTTPException(409, "承認されていません")
+    expect(doc, revision)
     details = doc["details"]
     details.setdefault("revisions", []).append(
         dict(time=now(), user=request.state.user, reopened=True)
     )
-    store.set_details(doc_id, doc["issues"] or [], details, reopen=True)
+    if not store.reopen(doc_id, details, doc["revision"]):
+        raise HTTPException(409, CHANGED)
     return get_doc(doc_id)
 
 
@@ -314,12 +329,14 @@ def export(doc_id: int, fmt: str = Query("json", pattern="^(csv|json)$")):
 
 
 @api.delete("/documents/{doc_id}")
-def delete(doc_id: int):
+def delete(doc_id: int, revision: int | None = None):
     doc = load(doc_id)
     if doc["status"] == "approved":
         raise HTTPException(409, "承認済みの文書は削除できません。先に承認を取り消してください")
-    store.delete_document(doc_id)
-    Path(doc["path"]).unlink(missing_ok=True)
+    expect(doc, revision)
+    if not store.delete_document(doc_id, doc["revision"]):
+        raise HTTPException(409, CHANGED)
+    store.remove_deleted_files()
     return {"deleted": doc_id}
 
 

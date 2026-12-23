@@ -48,13 +48,15 @@ def chunk_text(text: str, size: int = CHUNK_CHARS) -> list[str]:
 
 def index_document(doc_id: int) -> int:
     doc = store.get_document(doc_id)
+    if doc is None:  # deleted meanwhile
+        return 0
     texts = [summary_text(doc)] + chunk_text(doc.get("ocr_text") or "")
     try:
         vecs = llm.embed(texts)
         blobs = [np.asarray(v, dtype=np.float32).tobytes() for v in vecs]
     except llm.LLMError:
         blobs = [None] * len(texts)  # still searchable by keywords
-    store.replace_chunks(doc_id, list(zip(texts, blobs)))
+    store.replace_chunks(doc_id, list(zip(texts, blobs)), doc["revision"])
     return len(texts)
 
 

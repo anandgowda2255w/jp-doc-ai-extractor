@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
+from pathlib import Path
 
 from . import config
+
+log = logging.getLogger(__name__)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -32,6 +36,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     text      TEXT NOT NULL,
     embedding BLOB            -- float32 vector (NULL if embeddings were unavailable)
 );
+CREATE TABLE IF NOT EXISTS files_to_delete (path TEXT PRIMARY KEY);
 CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id);
 """
 
@@ -48,6 +53,9 @@ def connect():
             con.execute("ALTER TABLE documents ADD COLUMN details TEXT DEFAULT '{}' ")
         if "sha256" not in {r[1] for r in con.execute("PRAGMA table_info(documents)")}:
             con.execute("ALTER TABLE documents ADD COLUMN sha256 TEXT")
+        if "revision" not in {r[1] for r in con.execute("PRAGMA table_info(documents)")}:
+            # goes up with every review, approval and reopening
+            con.execute("ALTER TABLE documents ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
         con.execute("CREATE INDEX IF NOT EXISTS idx_documents_sha ON documents(sha256)")
         yield con
         con.commit()
@@ -104,32 +112,43 @@ def list_documents() -> list[dict]:
 
 
 def save_review(
-    doc_id: int, fields: dict, issues: list[dict], approve: bool, details: dict
+    doc_id: int, fields: dict, issues: list[dict], approve: bool, details: dict, revision: int
 ) -> bool:
-    """Save a review. False if the document was approved or deleted in the meantime."""
+    """Save a review of ``revision``. False if anyone changed or deleted the document since."""
     with connect() as con:
         cur = con.execute(
-            "UPDATE documents SET details=?, corrected=?, issues=?, status=?"
-            " WHERE id=? AND status='review'",
+            "UPDATE documents SET details=?, corrected=?, issues=?, status=?,"
+            " revision=revision+1 WHERE id=? AND status='review' AND revision=?",
             (
                 json.dumps(details),
                 json.dumps(fields, ensure_ascii=False),
                 json.dumps(issues, ensure_ascii=False),
                 "approved" if approve else "review",
                 doc_id,
+                revision,
             ),
         )
         return cur.rowcount == 1
 
 
-def set_details(doc_id: int, issues: list[dict], details: dict, reopen: bool = False) -> None:
+def set_first_issues(doc_id: int, issues: list[dict]) -> None:
+    """Add what is only known once the document has an id. A review saved meanwhile wins."""
     with connect() as con:
         con.execute(
-            "UPDATE documents SET issues=?, details=? WHERE id=?",
-            (json.dumps(issues, ensure_ascii=False), json.dumps(details), doc_id),
+            "UPDATE documents SET issues=? WHERE id=? AND revision=0",
+            (json.dumps(issues, ensure_ascii=False), doc_id),
         )
-        if reopen:
-            con.execute("UPDATE documents SET status='review' WHERE id=?", (doc_id,))
+
+
+def reopen(doc_id: int, details: dict, revision: int) -> bool:
+    """Take back the approval of ``revision``. False if someone else was first."""
+    with connect() as con:
+        cur = con.execute(
+            "UPDATE documents SET details=?, status='review', revision=revision+1"
+            " WHERE id=? AND status='approved' AND revision=?",
+            (json.dumps(details), doc_id, revision),
+        )
+        return cur.rowcount == 1
 
 
 def find_duplicates(doc_id: int, sha256: str | None, fields: dict) -> list[int]:
@@ -147,13 +166,44 @@ def find_duplicates(doc_id: int, sha256: str | None, fields: dict) -> list[int]:
     return sorted(found)
 
 
-def delete_document(doc_id: int) -> None:
+def delete_document(doc_id: int, revision: int) -> bool:
+    """Delete ``revision`` unless it was approved or changed since. The file goes afterwards."""
     with connect() as con:
-        con.execute("DELETE FROM documents WHERE id=?", (doc_id,))
+        # Noted in the same transaction, so a file that can't be removed now is retried later.
+        # This insert also takes the write lock: nothing can change before the delete.
+        con.execute(
+            "INSERT OR IGNORE INTO files_to_delete SELECT path FROM documents"
+            " WHERE id=? AND status='review' AND revision=?",
+            (doc_id, revision),
+        )
+        cur = con.execute(
+            "DELETE FROM documents WHERE id=? AND status='review' AND revision=?",
+            (doc_id, revision),
+        )
+        return cur.rowcount == 1
 
 
-def replace_chunks(doc_id: int, chunks: list[tuple[str, bytes | None]]) -> None:
+def remove_deleted_files() -> None:
+    """Remove the originals of deleted documents, including any left from an earlier failure."""
     with connect() as con:
+        paths = [r["path"] for r in con.execute("SELECT path FROM files_to_delete")]
+    for path in paths:
+        try:
+            Path(path).unlink(missing_ok=True)
+        except OSError as e:
+            log.warning("Could not remove a deleted document's file yet: %s", e)
+            continue
+        with connect() as con:
+            con.execute("DELETE FROM files_to_delete WHERE path=?", (path,))
+
+
+def replace_chunks(doc_id: int, chunks: list[tuple[str, bytes | None]], revision: int) -> None:
+    """Index the text of ``revision``. Skipped when the document has moved on: that change indexes itself."""
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        current = con.execute("SELECT revision FROM documents WHERE id=?", (doc_id,)).fetchone()
+        if current is None or current["revision"] != revision:
+            return
         con.execute("DELETE FROM chunks WHERE doc_id=?", (doc_id,))
         con.executemany(
             "INSERT INTO chunks (doc_id, idx, text, embedding) VALUES (?,?,?,?)",

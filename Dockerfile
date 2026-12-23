@@ -16,6 +16,7 @@ COPY samples samples
 COPY reports reports
 COPY --from=web /ui/dist web/dist
 ENV OMP_THREAD_LIMIT=1
-RUN useradd --system --uid 10001 app && mkdir data && chown app data
+# Files keep the permissions they had when copied, which may exclude the app user
+RUN chmod -R a+rX app samples reports web/dist && useradd --system --uid 10001 app && mkdir data && chown app data
 USER app
 CMD ["uvicorn","app.api:app","--host","0.0.0.0","--port","8000"]
